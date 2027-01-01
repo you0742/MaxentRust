@@ -7,4 +7,4 @@ compare_parity.ps1
 release_github.ps1
 .opencode/
 .agents/
-.draft/
+.draft/update_release.ps1

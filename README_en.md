@@ -95,14 +95,16 @@ Pick the samples, layers, output, and projection paths, choose features
   An Analysis Cancel button is present. On the theme row, right after Auto, the
   "Projection only" checkbox skips training and projects with the trained model
   (.lambdas) already in the output directory; the overwrite check is skipped too.
-  If the base model is missing, it trains again.
+  If the base model is missing, it projects every replicate model and combines
+  the results into summary grids.
 - If output files already exist, a confirmation dialog asks to delete and rerun,
   overwrite, or cancel. "Skip if output exists" skips the species.
 - Projection folder choice: picking a folder with Browse expands it into the leaf
   subfolders that directly contain .asc files and opens a checkbox dialog (all
   checked by default). Projection results are written into subfolders under the
   output directory that mirror the selected root's structure. A single folder is
-  projected as-is; a parent folder mirrors its whole subtree.
+  the relative path starts at the selected folder's name, so the output mirrors
+  the whole subtree under that name.
 - Auto features are deactivated, unlike the original.
 
 ## Consistency

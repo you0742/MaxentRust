@@ -375,14 +375,16 @@ struct Prepared {
     st: Settings,
 }
 
-/// 투영 루트를 .asc를 직접 담은 리프 폴더로 넓힌다. 반환은 (경로, 루트 기준 상대 경로).
-/// 루트가 바로 .asc를 담으면 상대 경로가 빈 문자열인 리프 하나다.
+/// 투영 루트를 .asc를 직접 담은 리프 폴더로 넓힌다. 반환은 (경로, 선택한 폴더
+/// 이름부터의 상대 경로). 출력 폴더 아래에 선택한 폴더 이름부터 하위 구조가
+/// 그대로 생기도록 상대 경로에 루트 이름을 앞쪽에 붙인다.
 fn expand_projection(root: &str) -> Vec<(String, String)> {
     let has_asc = |d: &std::path::Path| std::fs::read_dir(d).ok()
         .into_iter().flatten().filter_map(|e| e.ok())
         .any(|e| e.path().extension().map(|x| x == "asc").unwrap_or(false));
     let rootp = std::path::Path::new(root);
-    if has_asc(rootp) { return vec![(root.to_string(), String::new())]; }
+    let root_name = rootp.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    if has_asc(rootp) { return vec![(root.to_string(), root_name)]; }
     fn walk(dir: &std::path::Path, rel: &std::path::Path, out: &mut Vec<(String, String)>) {
         let mut dirs: Vec<std::path::PathBuf> = std::fs::read_dir(dir).ok()
             .into_iter().flatten().filter_map(|e| e.ok()).map(|e| e.path())
@@ -397,7 +399,7 @@ fn expand_projection(root: &str) -> Vec<(String, String)> {
         }
     }
     let mut out = vec![];
-    walk(rootp, std::path::Path::new(""), &mut out);
+    walk(rootp, std::path::Path::new(&root_name), &mut out);
     out
 }
 
@@ -686,8 +688,10 @@ impl App {
         std::thread::spawn(move || {
             let result = std::panic::catch_unwind(|| {
                 let lam_path = Path::new(&out).join(format!("{}.lambdas", species));
-                // 투영만은 기준 모델 파일이 있을 때만 건너뛴다. 없으면 다시 학습한다.
-                if projection_only && lam_path.exists() {
+                // 투영만은 기준 모델 파일이 있을 때 그 모델로 투영한다. 없으면 반복
+                // 모델(_0~_N) 전체를 투영하고 요약 격자로 합친다.
+                if projection_only {
+                    if lam_path.exists() {
                     match std::fs::read_to_string(&lam_path) {
                         Ok(text) => {
                             let lam = maxent_core::brt::parse_lambdas(&text);
@@ -716,6 +720,51 @@ impl App {
                         Err(_) => {
                             if let Ok(mut g) = msg.lock() {
                                 *g = format!("no trained model in the output directory ({})", lam_path.display());
+                            }
+                        }
+                    }
+                    } else {
+                        // 기준 모델이 없으면 반복 모델 전체를 투영하고 요약 격자로 합친다.
+                        let mut idxs: Vec<usize> = std::fs::read_dir(&out).ok()
+                            .into_iter().flatten().filter_map(|e| e.ok()).map(|e| e.path())
+                            .filter(|p| p.extension().map(|x| x == "lambdas").unwrap_or(false))
+                            .filter_map(|p| {
+                                let stem = p.file_stem()?.to_string_lossy().to_string();
+                                let rest = stem.strip_prefix(&format!("{species}_"))?;
+                                rest.parse::<usize>().ok()
+                            }).collect();
+                        idxs.sort();
+                        if idxs.is_empty() {
+                            if let Ok(mut g) = msg.lock() {
+                                *g = format!("no trained model in the output directory ({})", lam_path.display());
+                            }
+                        } else {
+                            let test = Engine::test_split(&points, st.randomtestpoints);
+                            for i in &idxs {
+                                let lp = Path::new(&out).join(format!("{}_{i}.lambdas", species));
+                                let text = std::fs::read_to_string(&lp).unwrap_or_default();
+                                let lam = maxent_core::brt::parse_lambdas(&text);
+                                let mut eng0 = Engine::new(names.clone(), grids.clone(), cat.clone());
+                                if st.randomseed { eng0.set_random_seed(0); }
+                                let bg = eng0.select_background(st.maximumbackground);
+                                let pts = eng0.collect_pts(&points, &bg);
+                                let mut eng = Engine::from_lambdas(names.clone(), std::sync::Arc::new(grids.clone()), cat.clone(), &lam, pts);
+                                eng.set_output_format(&st.outputformat);
+                                if let Ok(mut g) = msg.lock() { *g = format!("Projecting replicate {i}"); }
+                                for (d, rel) in &proj_sel {
+                                    let out_sub = if rel.is_empty() { out.clone() }
+                                        else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
+                                    std::fs::create_dir_all(&out_sub).ok();
+                                    if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &format!("{species}_{i}"), d, &points, &test) {
+                                        if let Ok(mut g) = msg.lock() { *g = e; }
+                                    }
+                                }
+                                eng.mark_done();
+                            }
+                            for (d, rel) in &proj_sel {
+                                let out_sub = if rel.is_empty() { out.clone() }
+                                    else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
+                                maxent_core::output::write_projection_summary(&out_sub, &species);
                             }
                         }
                     }
@@ -1723,9 +1772,10 @@ mod tests {
         let root = "D:\\Py_code\\TEST\\REA_ArcMAP\\02.ASCII_DATA\\GCM-Future\\ACCESS-CM2\\SSP126";
         let v = expand_projection(root);
         assert_eq!(v.len(), 4);
-        assert!(v.iter().all(|(_, r)| !r.is_empty()));
+        // 상대 경로는 선택한 폴더 이름(SSP126)부터 시작한다.
+        assert!(v.iter().all(|(_, r)| r.starts_with("SSP126/")));
         let single = expand_projection(&v[0].0);
         assert_eq!(single.len(), 1);
-        assert_eq!(single[0].1, "");
+        assert_eq!(single[0].1, "2021-2040");
     }
 }

@@ -1592,6 +1592,59 @@ pub fn write_projection(eng: &Engine, out_dir: &str, species: &str, projdir: &st
     Ok(())
 }
 
+/// 투영 반복 요약: 반복별 투영 격자(<종>_i.asc)를 디스크에서 읽어 avg·stddev·min·max·median
+/// 격자와 PNG를 쓴다. 계산과 파일 이름은 학습 반복 요약과 같다.
+pub fn write_projection_summary(out_dir: &str, species: &str) {
+    let mut idxs: Vec<usize> = std::fs::read_dir(out_dir).ok()
+        .into_iter().flatten().filter_map(|e| e.ok()).map(|e| e.path())
+        .filter(|p| p.extension().map(|x| x == "asc").unwrap_or(false))
+        .filter_map(|p| {
+            let stem = p.file_stem()?.to_string_lossy().to_string();
+            let rest = stem.strip_prefix(&format!("{species}_"))?;
+            rest.parse::<usize>().ok()
+        }).collect();
+    idxs.sort();
+    if idxs.is_empty() { return; }
+    let first = Path::new(out_dir).join(format!("{}_{}.asc", species, idxs[0]));
+    let src = match Grid::read_grid(&first.to_string_lossy(), -9999.0) { Ok(g) => g, Err(_) => return };
+    let ncell = src.cols * src.rows;
+    let mut all: Vec<Vec<f64>> = vec![];
+    for i in &idxs {
+        let p = Path::new(out_dir).join(format!("{}_{}.asc", species, i));
+        if let Ok(g) = Grid::read_grid(&p.to_string_lossy(), -9999.0) { all.push(g.values); }
+    }
+    if all.is_empty() { return; }
+    let mut avg = vec![-9999.0; ncell];
+    let mut stddev = vec![-9999.0; ncell];
+    let mut min = vec![-9999.0; ncell];
+    let mut max = vec![-9999.0; ncell];
+    let mut median = vec![-9999.0; ncell];
+    for idx in 0..ncell {
+        // 결측은 NaN이므로 걸러내고, 값이 없으면 그대로 둔다.
+        let mut vals: Vec<f64> = all.iter().filter_map(|g| { let v = g[idx]; if v.is_nan() { None } else { Some(v) } }).collect();
+        if vals.is_empty() { continue; }
+        let mean: f64 = vals.iter().sum::<f64>() / vals.len() as f64;
+        let var = vals.iter().map(|v| v * v).sum::<f64>() / vals.len() as f64 - mean * mean;
+        avg[idx] = mean;
+        stddev[idx] = if var > 0.0 { var.sqrt() } else { 0.0 };
+        vals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        min[idx] = vals[0];
+        max[idx] = vals[vals.len() - 1];
+        median[idx] = if vals.len() % 2 == 0 { (vals[vals.len() / 2 - 1] + vals[vals.len() / 2]) / 2.0 } else { vals[vals.len() / 2] };
+    }
+    let mut g = Grid::new(src.xmin, src.ymin, src.cell, src.cols, src.rows);
+    for (name, vals) in [("avg", &avg), ("stddev", &stddev), ("min", &min), ("max", &max), ("median", &median)] {
+        g.values.copy_from_slice(vals);
+        g.write_asc(&Path::new(out_dir).join(format!("{}_{}.asc", species, name)).to_string_lossy(), -9999.0).ok();
+    }
+    fs::create_dir_all(Path::new(out_dir).join("plots")).ok();
+    for (name, vals) in [("avg", &avg), ("stddev", &stddev), ("min", &min), ("max", &max), ("median", &median)] {
+        let mut gg = Grid::new(src.xmin, src.ymin, src.cell, src.cols, src.rows);
+        gg.values.copy_from_slice(vals);
+        grid_png(&Path::new(out_dir).join("plots").join(format!("{}_{}.png", species, name)), &gg, 0.0, 1.0);
+    }
+}
+
 /// 자바 ParamsPre.commandLine처럼 기본값과 다른 파라미터만 붙인 명령행 문구를 만든다.
 pub fn command_line(samples: &str, layers: &str, out: &str, opts: &[String]) -> String {
     let mut s = format!("maxent -s {} -e {} -o {}", samples, layers, out);

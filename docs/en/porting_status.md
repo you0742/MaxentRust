@@ -621,7 +621,8 @@ remaining items in `docs/porting_roadmap.md`.
 - Projection-only checkbox: sits on the theme row, right after the Auto combo.
   When checked, Run skips training and projects with the `<species>.lambdas`
   coefficients file in the output directory; if the base model is missing (as
-  after a replicate run that wrote no base file), it trains again. The overwrite
+  after a replicate run that wrote no base file), it projects every replicate
+  model and combines the results into summary grids. The overwrite
   dialog is skipped because nothing is deleted. Not present in the Java original.
 - Restore path: `Engine::from_lambdas` rebuilds the coefficients into the same
   feature chains as training (clamped bases, scale wrappers, hinges) and restores
@@ -639,7 +640,7 @@ remaining items in `docs/porting_roadmap.md`.
   that directly contain .asc files and opens a checkbox dialog (all checked by
   default). Chosen leaves are projected into subfolders under the output
   directory that mirror the selected root's structure; a single folder is written
-  as-is and a parent folder mirrors its whole subtree. When more than 100 leaves
+  starting at the selected folder's name. When more than 100 leaves
   are found the status line shows the count. The expansion rule is
   `expand_projection`, covered by a unit test against the real data folders.
   Not present in the Java original.
