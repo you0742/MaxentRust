@@ -15,9 +15,9 @@
 | 기여도 | contribution | engine.contribution | 완료 |
 | 출력 파일 | Runner | output | 완료 |
 | 클램핑/외삽 | ClampedFeature | features.clamped | 완료 |
-| 마스킹/노벨/MESS | Novel | 미이식 | 진행 중 |
-| 반복 분석 | replicates | 미이식 | 진행 중 |
-| 도구 | density/tools | 미이식 | 진행 중 |
-| GUI | GUI | 미이식 | 진행 중 |
+| 마스킹/노벨/MESS | Novel | engine.mess | 완료 |
+| 반복 분석 | replicates | 엔진 반복 분석 | 완료 |
+| 도구 | density/tools | 도구 서브커맨드 | 완료 |
+| GUI | GUI | maxentrust-gui | 완료 |
 
-수치 검증: 자바 원본(maxent.jar)과 동일 입력·설정 비교는 `_jarout` 확보 후 진행.
+수치 검증은 끝났으며, 결과는 `docs/test_report.md`와 `docs/consistency_report.md`에 있다.

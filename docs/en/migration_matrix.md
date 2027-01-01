@@ -15,10 +15,10 @@ Java-to-Rust mapping per feature and verification status.
 | Contributions | contribution | engine.contribution | done |
 | Output files | Runner | output | done |
 | Clamping/extrapolation | ClampedFeature | features.clamped | done |
-| Masking/Novel/MESS | Novel | not ported | in progress |
-| Replicate analysis | replicates | not ported | in progress |
-| Tools | density/tools | not ported | in progress |
-| GUI | GUI | not ported | in progress |
+| Masking/Novel/MESS | Novel | engine.mess | done |
+| Replicate analysis | replicates | engine replicate analysis | done |
+| Tools | density/tools | tools subcommands | done |
+| GUI | GUI | maxentrust-gui | done |
 
-Numerical verification: comparison against the Java original (maxent.jar) with the same
-input and settings proceeds after `_jarout` is obtained.
+Numerical verification is complete; the results are in `docs/test_report.md` and
+`docs/consistency_report.md`.
