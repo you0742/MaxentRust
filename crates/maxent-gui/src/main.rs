@@ -1130,8 +1130,9 @@ impl eframe::App for App {
                     });
                 }
                 // 진행 중 메시지(예: "Projecting replicate 3")는 막대 아래에 초록 글자로
-                // 따로 남긴다. 투영처럼 워커 진행이 없는 단계에서도 보이게 하기 위해서다.
-                if self.running && !detail.is_empty() {
+                // 남기되, 막대가 움직이면(진행이 올라가면) 막대 문구에 이미 들어 있으므로
+                // 줄을 생략한다.
+                if self.running && !detail.is_empty() && v == 0 {
                     ui.label(egui::RichText::new(&detail).color(egui::Color32::from_rgb(0x22, 0xC5, 0x5E)));
                 }
             }
