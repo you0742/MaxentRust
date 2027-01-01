@@ -759,7 +759,8 @@ impl App {
                                         let out_sub = if rel.is_empty() { out.clone() }
                                             else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
                                         std::fs::create_dir_all(&out_sub).ok();
-                                        if Path::new(&out_sub).join(format!("{species}_avg.asc")).exists() { continue; }
+                                        let prefix = Path::new(d).file_name().unwrap_or_default().to_string_lossy().into_owned();
+                                        if Path::new(&out_sub).join(format!("{species}_avg_{prefix}.asc")).exists() { continue; }
                                         for i in &idxs {
                                             let lp = Path::new(&out).join(format!("{}_{i}.lambdas", species));
                                             let text = std::fs::read_to_string(&lp).unwrap_or_default();
@@ -779,7 +780,7 @@ impl App {
                                             }
                                             eng.mark_done();
                                         }
-                                        maxent_core::output::write_projection_summary(&out_sub, &species);
+                                        maxent_core::output::write_projection_summary(&out_sub, &species, &prefix);
                                         let c = folders_done.fetch_add(1, Ordering::Relaxed) + 1;
                                         progress.store(((c as f64 / total_folders as f64) * max_it) as usize, Ordering::Relaxed);
                                     });

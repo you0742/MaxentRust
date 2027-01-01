@@ -1594,7 +1594,7 @@ pub fn write_projection(eng: &Engine, out_dir: &str, species: &str, projdir: &st
 
 /// 투영 반복 요약: 반복별 투영 격자(<종>_i.asc)를 디스크에서 읽어 avg·stddev·min·max·median
 /// 격자와 PNG를 쓴다. 계산과 파일 이름은 학습 반복 요약과 같다.
-pub fn write_projection_summary(out_dir: &str, species: &str) {
+pub fn write_projection_summary(out_dir: &str, species: &str, prefix: &str) {
     // 투영 파일은 <종>_<반복>_<폴더이름>.asc 접미사가 붙을 수 있으므로 숫자 부분만
     // 반복 번호로 읽고 경로는 그대로 모아 둔다.
     let mut files: Vec<(usize, std::path::PathBuf)> = std::fs::read_dir(out_dir).ok()
@@ -1633,16 +1633,17 @@ pub fn write_projection_summary(out_dir: &str, species: &str) {
         max[idx] = vals[vals.len() - 1];
         median[idx] = if vals.len() % 2 == 0 { (vals[vals.len() / 2 - 1] + vals[vals.len() / 2]) / 2.0 } else { vals[vals.len() / 2] };
     }
+    // 다른 투영 파일과 같이 폴더 이름 접미사를 붙인다.
     let mut g = Grid::new(src.xmin, src.ymin, src.cell, src.cols, src.rows);
     for (name, vals) in [("avg", &avg), ("stddev", &stddev), ("min", &min), ("max", &max), ("median", &median)] {
         g.values.copy_from_slice(vals);
-        g.write_asc(&Path::new(out_dir).join(format!("{}_{}.asc", species, name)).to_string_lossy(), -9999.0).ok();
+        g.write_asc(&Path::new(out_dir).join(format!("{}_{}_{}.asc", species, name, prefix)).to_string_lossy(), -9999.0).ok();
     }
     fs::create_dir_all(Path::new(out_dir).join("plots")).ok();
     for (name, vals) in [("avg", &avg), ("stddev", &stddev), ("min", &min), ("max", &max), ("median", &median)] {
         let mut gg = Grid::new(src.xmin, src.ymin, src.cell, src.cols, src.rows);
         gg.values.copy_from_slice(vals);
-        grid_png(&Path::new(out_dir).join("plots").join(format!("{}_{}.png", species, name)), &gg, 0.0, 1.0);
+        grid_png(&Path::new(out_dir).join("plots").join(format!("{}_{}_{}.png", species, name, prefix)), &gg, 0.0, 1.0);
     }
 }
 
@@ -1925,8 +1926,8 @@ mod tests {
     fn 투영_요약_결과_폴더() {
         let dir = "D:\\Py_code\\TEST\\REA_ArcMAP\\03.Result\\GISS-E2-1-G\\SSP126\\2021-2040";
         if !std::path::Path::new(dir).exists() { return; }
-        write_projection_summary(dir, "Kaloula_borealis");
-        assert!(std::path::Path::new(dir).join("Kaloula_borealis_avg.asc").exists());
+        write_projection_summary(dir, "Kaloula_borealis", "2021-2040");
+        assert!(std::path::Path::new(dir).join("Kaloula_borealis_avg_2021-2040.asc").exists());
     }
 
     #[test]
