@@ -1,5 +1,7 @@
 # MaxentRust v1.0.0
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25865491.svg)](https://doi.org/10.5281/zenodo.25865491)
+
 A workspace that ports the original Java MaxEnt 3.4.4 to a standalone Windows-native
 Rust program. The program name is MaxentRust, and the executables are
 maxentrust-cli.exe and maxentrust-gui.exe. It runs on Windows 10/11 x64 without any
