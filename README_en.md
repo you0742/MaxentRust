@@ -78,8 +78,13 @@ Pick the samples, layers, output, and projection paths, choose features
 
 - Top panels: Samples, Environmental layers, output and projection paths, feature
   checks, Output format and Output file type.
-- Bottom: Preset (Select, name, Save, Delete), Single-core/Multi-core, Workers (Auto or 2-6),
-  Theme (Auto/Light/Dark), Run, Settings, Help, View. All UI strings are English.
+- Bottom: the two menu rows sit in a boxed frame. The first row holds Preset
+  (Select, name, Save, Delete), Threads (Single/Multi-core) and Workers (Auto or
+  2-6), and its width reaches the View button. The second row holds Theme
+  (Auto/Light/Dark) and the projection-only checkbox, with the status text at the
+  right end of the row. Below them the button row has Run, Settings, Help and
+  View; while running, Analysis Cancel appears at the right. All UI strings are
+  English.
 - Settings dialog: the CORE/BASIC/ADVANCED/EXPERIMENTAL entries and tooltips of the
   original parameters.csv, with OK/Cancel. OK applies the settings and saves them to
   `maxent.ini`.

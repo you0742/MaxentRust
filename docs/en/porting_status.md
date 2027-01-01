@@ -616,3 +616,30 @@ remaining items in `docs/porting_roadmap.md`.
   help, build icon) are collected in `docs/extra_features.md`.
 - English docs: English mirrors of the docs above live in `docs/en/` and
   `README_en.md`.
+## Step 10: Projection-only runs and restore verification
+
+- Projection-only checkbox: sits on the theme row, right after the Auto combo.
+  When checked, Run skips training and projects with the `<species>.lambdas`
+  coefficients file in the output directory; if the base model is missing (as
+  after a replicate run that wrote no base file), it trains again. The overwrite
+  dialog is skipped because nothing is deleted. Not present in the Java original.
+- Restore path: `Engine::from_lambdas` rebuilds the coefficients into the same
+  feature chains as training (clamped bases, scale wrappers, hinges) and restores
+  entropy with the same density scheme (unnormalized density stored). The point
+  set is redrawn in training order (background plus extra samples) via
+  `Engine::collect_pts`. A unit test compares the restored projection with the
+  trained projection cell by cell.
+- Two bug fixes: the sweep no longer loops forever when non-finite densities tie
+  (release builds used to pile up rows and blow memory), and the small-grid PNG
+  colorbar is clipped instead of underflowing when top > bot.
+
+## Step 11: Projection folder choice dialog
+
+- Picking a folder with the projection Browse expands it into the leaf subfolders
+  that directly contain .asc files and opens a checkbox dialog (all checked by
+  default). Chosen leaves are projected into subfolders under the output
+  directory that mirror the selected root's structure; a single folder is written
+  as-is and a parent folder mirrors its whole subtree. When more than 100 leaves
+  are found the status line shows the count. The expansion rule is
+  `expand_projection`, covered by a unit test against the real data folders.
+  Not present in the Java original.

@@ -70,8 +70,11 @@ cd maxent-rust
 선택한 뒤 실행한다. 원본과 같은 흐름을 제공한다.
 
 - 상단 패널: Samples·Environmental layers·출력·투영 경로, 특성 체크, Output format·Output file type.
-- 하단: Preset(Select·이름·Save·Delete), Single-core/Multi-core, Workers(Auto 또는 2~6),
-  Theme(Auto/Light/Dark), Run·Settings·Help·View. UI 문자열은 전부 영문이다.
+- 하단: 메뉴 두 줄은 박스로 감싼다. 첫 줄은 Preset(Select·이름·Save·Delete),
+  Threads(Single/Multi-core), Workers(Auto 또는 2~6)이고 폭이 View 버튼까지
+  맞는다. 두 번째 줄은 Theme(Auto/Light/Dark)와 투영만 체크, 상태 글자는 행
+  끝 오른쪽이다. 그 아래 버튼 행에 Run·Settings·Help·View가 있고, 실행 중에는
+  오른쪽에 Analysis Cancel이 뜬다. UI 문자열은 전부 영문이다.
 - 설정 dialog: 원본 parameters.csv의 CORE/BASIC/ADVANCED/EXPERIMENTAL 항목과 툴팁,
   확인/취소. 확인은 설정을 적용하고 `maxent.ini`에도 저장한다.
 - 실행은 별도 스레드에서 진행되고, 코어별 진행 줄이 단계(배경 점 선택·기본 적합·반복 적합·
