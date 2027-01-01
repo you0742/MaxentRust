@@ -271,7 +271,12 @@ fn main() {
     // 투영: projectionlayers가 있으면 학습 모델을 그 레이어에 적용하고 MESS를 쓴다.
     if !projdir.is_empty() {
         let test = Engine::test_split(&points, randomtestpoints);
-        maxent_core::output::write_projection(&eng, &out, &species, &projdir, &points, &test);
+        // 자바처럼 쉼표로 연결한 여러 폴더를 한 번의 학습으로 모두 투영한다.
+        for d in projdir.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            if let Err(e) = maxent_core::output::write_projection(&eng, &out, &species, d, &points, &test) {
+                eprintln!("projection: {e}");
+            }
+        }
     }
     // 자바 Runner는 마지막에 "Ending"을 찍고 로그를 닫는다.
     maxent_core::log::echoln("Ending");

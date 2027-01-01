@@ -696,7 +696,13 @@ impl App {
                 // 투영: 투영 폴더가 정해져 있으면 학습된 모델을 그 레이어에 적용한다(자바 projectionlayers와 동일).
                 if !projection_s.is_empty() {
                     let test = Engine::test_split(&points, st.randomtestpoints);
-                    maxent_core::output::write_projection(&eng, &out, &species, &projection_s, &points, &test);
+                    // 자바처럼 쉼표로 연결한 여러 폴더를 한 번의 학습으로 모두 투영한다.
+                    for d in projection_s.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                        // 투영이 실패하면 침묵하지 않고 진행 문구에 남긴다.
+                        if let Err(e) = maxent_core::output::write_projection(&eng, &out, &species, d, &points, &test) {
+                            if let Ok(mut g) = msg.lock() { *g = e; }
+                        }
+                    }
                 }
                 auc
             });

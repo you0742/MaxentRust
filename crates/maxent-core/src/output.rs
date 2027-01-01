@@ -1511,7 +1511,7 @@ pub(crate) fn png_write(path: &Path, w: usize, h: usize, rgb: &[u8]) {
 /// 예측·클램핑·신규성(MESS)·한계 변수 격자 asc와 점 겹침 그림, HTML 섹션을 쓴다.
 /// 학습 데이터는 격자에 다시 넣지 않고 그림의 흰점으로만 겹친다.
 pub fn write_projection(eng: &Engine, out_dir: &str, species: &str, projdir: &str,
-    pres: &[(f64, f64)], test: &[(f64, f64)]) {
+    pres: &[(f64, f64)], test: &[(f64, f64)]) -> Result<(), String> {
     let names = eng.layer_names().to_vec();
     let mut pnames: Vec<String> = vec![];
     let mut pgrids: Vec<Grid> = vec![];
@@ -1529,7 +1529,9 @@ pub fn write_projection(eng: &Engine, out_dir: &str, species: &str, projdir: &st
     for n in &names {
         if let Some(k) = pnames.iter().position(|x| x == n) { aligned.push(pgrids[k].clone()); }
     }
-    if aligned.len() != names.len() || aligned.is_empty() { return; }
+    if aligned.len() != names.len() || aligned.is_empty() {
+        return Err(format!("projection layers do not match the training layers ({} of {})", aligned.len(), names.len()));
+    }
     let prefix = Path::new(projdir).file_name().unwrap().to_string_lossy().to_string();
     let src = &aligned[0];
     let header = format!("ncols {}\nnrows {}\nxllcorner {}\nyllcorner {}\ncellsize {}\nNODATA_value -9999\n",
@@ -1584,6 +1586,7 @@ pub fn write_projection(eng: &Engine, out_dir: &str, species: &str, projdir: &st
         None => html.push_str(&section),
     }
     crate::textio::write_crlf(&html_path, &html).ok();
+    Ok(())
 }
 
 /// 자바 ParamsPre.commandLine처럼 기본값과 다른 파라미터만 붙인 명령행 문구를 만든다.

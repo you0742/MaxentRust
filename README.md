@@ -53,7 +53,8 @@ cd maxent-rust
 - `defaultprevalence=값`: Logistic 형식의 기본 출현율(기본 0.5).
 - `replicates=N`: 반복 실행 수. `replicatetype=종류`(Crossvalidate/Bootstrap/Subsample)와 함께 쓴다.
 - `randomtestpoints=N`: 반복별 테스트 점 비율.
-- `projectionlayers=DIR`: 학습 모델을 DIR 레이어에 투영하고 MESS를 쓴다.
+- `projectionlayers=DIR`: 학습 모델을 DIR 레이어에 투영하고 MESS를 쓴다. 쉼표로 여러
+  폴더를 연결하면 한 번의 학습으로 모두에 투영한다.
 - `betamultiplier=값`: 정규화 배수(기본 1).
 - `maximumiterations=N`, `convergence=값`: 훈련 반복 상한과 수렴 문턱.
 - `randomseed=값`: 학습 난수 시드.

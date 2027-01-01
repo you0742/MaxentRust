@@ -60,6 +60,7 @@ Arguments keep the original names.
   (Crossvalidate/Bootstrap/Subsample).
 - `randomtestpoints=N`: test point ratio per replicate.
 - `projectionlayers=DIR`: projects the trained model onto DIR layers and writes MESS.
+  Several folders joined by commas are all projected from one training.
 - `betamultiplier=value`: regularization multiplier (default 1).
 - `maximumiterations=N`, `convergence=value`: training iteration cap and threshold.
 - `randomseed=value`: training random seed.
