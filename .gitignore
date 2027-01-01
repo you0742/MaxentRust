@@ -2,3 +2,5 @@
 out*/
 _finalout/
 _freshout/
+push_github.ps1
+compare_parity.ps1
