@@ -904,12 +904,9 @@ impl eframe::App for App {
             // 두 줄의 폭은 버튼 행의 Run~View 네 개까지와 같게 맞춘다.
             let bw = (ui.available_width() - 16.0 - 48.0) / 5.0;
             let row_w = bw * 4.0 + 36.0;
-            // 프리셋 줄 위에 얇은 구분선을 하나 올리고, 그 아래 메뉴 두 줄을 붙인다.
-            ui.add_space(4.0);
-            ui.separator();
-            ui.add_space(2.0);
             // 프리셋: 종·레이어·출력폴더·환경설정을 이름으로 저장하고 불러온다.
-            // 두 줄은 세로 간격을 좁게 붙인다.
+            // 메뉴 두 줄은 박스로 감싸고, 박스 테두리가 위아래 선 역할을 한다.
+            egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
             ui.horizontal(|ui| {
@@ -995,9 +992,7 @@ impl eframe::App for App {
                 });
             });
             });
-            // 버튼 행 위에도 구분선을 두어 메뉴 줄과 나눈다.
-            ui.add_space(2.0);
-            ui.separator();
+            });
             ui.add_space(2.0);
             // 네 버튼과 취소 버튼을 등폭 분할(자바 SOUTH). 버튼 사이 간격 12px를 폭에 미리 뺀다.
             let w = (ui.available_width() - 16.0 - 48.0) / 5.0;
