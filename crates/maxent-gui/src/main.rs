@@ -1588,7 +1588,9 @@ impl eframe::App for App {
                     ui.set_width(760.0);
                     ui.label("Choose the projection folders to run. The subfolders of the selected roots are listed.");
                     ui.allocate_ui(egui::vec2(736.0, 430.0), |ui| {
-                        egui::ScrollArea::vertical().show(ui, |ui| {
+                        // 자동 축소를 끄야 스크롤 영역이 할당된 폭을 채우고 스크롤바가
+                        // 오른쪽 끝에 온다.
+                        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                             for i in 0..self.proj_choices.len() {
                                 let label = self.proj_choices[i].0.clone();
                                 ui.checkbox(&mut self.proj_choices[i].2, label);
