@@ -1177,7 +1177,12 @@ impl eframe::App for App {
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.add_sized([70.0, 22.0], egui::Button::new("Browse")).clicked() {
-                                if let Some(p) = rfd::FileDialog::new().pick_folder() { self.projection = p.to_string_lossy().into(); }
+                                // 선택한 폴더를 쉼표로 이어 붙여 여러 시나리오를 한 칸에 모은다.
+                                if let Some(p) = rfd::FileDialog::new().pick_folder() {
+                                    let s = p.to_string_lossy().into_owned();
+                                    if self.projection.trim().is_empty() { self.projection = s; }
+                                    else { self.projection.push(','); self.projection.push_str(&s); }
+                                }
                             }
                             let r = ui.add_sized([200.0, 22.0], egui::TextEdit::singleline(&mut self.projection));
                             tip(r, "Location of an alternate set of environmental variables.  Maxent models will be projected onto these variables.  Can be a .csv file (in SWD format) or a directory containing one file per variable.  Multiple projection files/directories can be separated by commas.");
