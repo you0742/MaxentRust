@@ -73,7 +73,8 @@ The Help button opens an info window with the version and the port origin.
 
 A "Projection only" checkbox sits to the left of the cancel button on the bottom
 bar. When checked, Run skips training and projects with the `<species>.lambdas`
-coefficients file already in the output directory. The coefficients are rebuilt
+coefficients file already in the output directory; the overwrite dialog is
+skipped too because nothing is deleted. The coefficients are rebuilt
 into the same feature chains as training (`Engine::from_lambdas`), so the
 predictions match the trained model, and the point set is redrawn in the
 training order (`Engine::collect_pts`) so MESS and entropy stay identical. The
