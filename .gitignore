@@ -8,3 +8,5 @@ release_github.ps1
 .opencode/
 .agents/
 .draft/update_release.ps1
+release_body.txt
+update_release_body.ps1

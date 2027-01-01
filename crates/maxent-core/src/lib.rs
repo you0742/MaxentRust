@@ -23,3 +23,4 @@ pub mod explain;
 pub mod textio;
 pub mod fdlibm;
 pub mod log;
+pub mod manifest;

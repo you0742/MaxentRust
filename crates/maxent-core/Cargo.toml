@@ -1,7 +1,8 @@
 [package]
 name = "maxent-core"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 
 [dependencies]
 flate2 = "1"
+sha2 = "0.10"

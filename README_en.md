@@ -1,4 +1,4 @@
-# MaxentRust v1.0.1
+# MaxentRust v1.0.2
 
 Changelog: [CHANGELOG.md](CHANGELOG.md) (Korean) and [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md).
 
@@ -108,6 +108,12 @@ Pick the samples, layers, output, and projection paths, choose features
   and projects in parallel; interrupted runs skip already-merged folders.
   Summary files are named `<species>_<folder>_avg.asc` and per-replicate
   projections write no HTML. Browse replaces the path instead of accumulating.
+- Consistency manifest: `maxent_manifest.json` at the output root holds the model
+  part (lambdas hash, replicate count, training time, etc.) written when training
+  ends, and a record for each projection folder as it finishes. On Run it compares
+  hashes, and when broken folders exist a Reproject/Skip/Cancel dialog appears.
+- The window title and the Help version line show the build number
+  (`Build:yyMMddHHmm`, the compile time).
 - Auto features are deactivated, unlike the original.
 
 ## Consistency

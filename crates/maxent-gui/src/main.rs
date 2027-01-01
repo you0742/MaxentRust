@@ -11,6 +11,14 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
+/// 빌드 번호: build.rs가 컴파일 시각을 심는다(Build:yyMMddHHmm).
+const BUILD: &str = env!("MAXENT_BUILD");
+
+/// 창 제목과 도우미 라벨에 쓰는 버전 문구.
+fn version_text() -> String {
+    format!("MaxentRust {} (Build:{})", env!("CARGO_PKG_VERSION"), BUILD)
+}
+
 /// 원본 설정 dialog의 파라미터. parameters.csv의 CORE/BASIC/ADVANCED/EXPERIMENTAL 항목을
 /// 모두 담는다. 엔진이 바로 쓰는 것만 run()에서 적용하고, 나머지는 저장·전달만 한다.
 #[derive(Clone)]
@@ -235,6 +243,8 @@ struct App {
     // 투영 폴더 선택 dialog. (경로, 루트 기준 상대 경로, 체크) 목록을 보관한다.
     ask_proj: bool,
     proj_choices: Vec<(String, String, bool)>,
+    // 매니페스트 불일치 확인 dialog. 열려 있는 동안 어긴 폴더 목록을 보관한다.
+    ask_manifest: Option<maxent_core::manifest::Mismatch>,
     prepared: Option<Prepared>,
     // 잭나이프 라벨의 총 횟수를 계산할 변수 수. 실행 시작 때 갱신한다.
     names_count: usize,
@@ -392,9 +402,11 @@ fn expand_projection(root: &str) -> Vec<(String, String)> {
         dirs.sort();
         for d in dirs {
             let rel2 = rel.join(d.file_name().unwrap_or_default());
+            // 매니페스트 키와 출력 하위 경로를 플랫폼과 무관하게 슬래시로 맞춘다.
+            let rel_str = rel2.to_string_lossy().replace('\\', "/");
             let has = std::fs::read_dir(&d).ok().into_iter().flatten().filter_map(|e| e.ok())
                 .any(|e| e.path().extension().map(|x| x == "asc").unwrap_or(false));
-            if has { out.push((d.to_string_lossy().into_owned(), rel2.to_string_lossy().into_owned())); }
+            if has { out.push((d.to_string_lossy().into_owned(), rel_str.clone())); }
             walk(&d, &rel2, out);
         }
     }
@@ -410,6 +422,7 @@ impl App {
             settings: Settings::default(), pending: Settings::default(),
             show_settings: false, show_help: false, tab: 0, running: false, ended: false,
             ask_prompt: false, ask_proj: false, proj_choices: vec![],
+            ask_manifest: None,
             prepared: None, names_count: 0,
             status: "Ready".into(),
             cancel: Arc::new(AtomicBool::new(false)), progress: Arc::new(AtomicUsize::new(0)),
@@ -657,6 +670,17 @@ impl App {
                 return;
             }
         }
+        // 매니페스트 검증: 선택한 투영 폴더의 기록이 현재 파일과 어기면 질문을 띄운다.
+        // 매니페스트가 없으면(처음 실행) 물 것이 없으므로 그대로 진행한다.
+        if !prepared.proj_sel.is_empty() {
+            let rels: Vec<String> = prepared.proj_sel.iter().map(|(_, r)| r.clone()).collect();
+            if let Some(mm) = maxent_core::manifest::check(&prepared.out, &prepared.species, &rels) {
+                self.prepared = Some(prepared);
+                self.ask_manifest = Some(mm);
+                self.status = "Waiting for the consistency check".into();
+                return;
+            }
+        }
         self.start_run(prepared, false);
     }
 
@@ -713,6 +737,8 @@ impl App {
                                     if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &species, d, &points, &test, true) {
                                         if let Ok(mut g) = msg.lock() { *g = e; }
                                     }
+                                    // 폴더 하나가 끝나면 매니페스트에 그 폴더의 기록을 남긴다.
+                                    maxent_core::manifest::record_projection(&out, &species, rel, &[0]);
                                 }
                             }
                             // 투영은 반복 학습이 없으므로 끝날 때 막대를 100%로 채운다.
@@ -782,6 +808,8 @@ impl App {
                                             eng.mark_done();
                                         }
                                         maxent_core::output::write_projection_summary(&out_sub, &species, &prefix);
+                                        // 폴더 하나가 끝나면 매니페스트에 그 폴더의 기록을 남긴다.
+                                        maxent_core::manifest::record_projection(&out, &species, rel, &idxs);
                                         let c = folders_done.fetch_add(1, Ordering::Relaxed) + 1;
                                         progress.store(((c as f64 / total_folders as f64) * max_it) as usize, Ordering::Relaxed);
                                     });
@@ -852,6 +880,8 @@ impl App {
                     let cmd = maxent_core::output::command_line(&samples_s, &layers_s, &out, &opts);
                     maxent_core::output::write_replicate_outputs(&out, &species, &src0, &acc, &kind, &names_csv, has_test, &cmd, &jk_acc);
                 }
+                // 학습이 끝났으면 매니페스트의 모델 파트를 쓴다. 투영 파트는 그대로 둔다.
+                maxent_core::manifest::record_model(&out, &species, &layers_s, &st.outputformat, st.replicates);
                 // 반복이 있으면 곡선은 반복별로 쓰므로 기본 모델은 쓰지 않는다(자바와 동일).
                 if st.responsecurves && st.replicates <= 1 {
                     maxent_core::output::write_response_curves(&eng, &out, &species, st.writeplotdata, true, &st.outputformat);
@@ -868,6 +898,8 @@ impl App {
                         if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &species, d, &points, &test, true) {
                             if let Ok(mut g) = msg.lock() { *g = e; }
                         }
+                        // 폴더 하나가 끝나면 매니페스트에 그 폴더의 기록을 남긴다.
+                        maxent_core::manifest::record_projection(&out, &species, rel, &[]);
                     }
                 }
                 auc
@@ -1071,7 +1103,7 @@ impl eframe::App for App {
             let w = (ui.available_width() - 16.0 - 48.0) / 5.0;
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
-                if ui.add_sized([w, 26.0], egui::Button::new("Run")).clicked() && !self.running && !self.ask_prompt && !self.ask_proj {
+                if ui.add_sized([w, 26.0], egui::Button::new("Run")).clicked() && !self.running && !self.ask_prompt && !self.ask_proj && self.ask_manifest.is_none() {
                     self.run();
                 }
                 if ui.add_sized([w, 26.0], egui::Button::new("Settings")).clicked() {
@@ -1434,7 +1466,7 @@ impl eframe::App for App {
 
         if self.show_help {
             egui::Window::new("Info").show(ctx, |ui| {
-                ui.label("MaxentRust 1.0.1");
+                ui.label(version_text());
                 ui.label("Port of the original Java MaxEnt 3.4.4.");
                 if ui.button("Close").clicked() { self.show_help = false; }
             });
@@ -1648,6 +1680,51 @@ impl eframe::App for App {
             }
         }
 
+        // 매니페스트 불일치 확인 dialog: 재투영/건너뛰기/취소.
+        // 재투영은 어긴 폴더만 다시 돌리고, 모델만 바뀌었으면 전체를 다시 돌린다.
+        if let Some(mm) = self.ask_manifest.clone() {
+            let mut act = 0;
+            egui::Window::new("Projection consistency")
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.set_width(460.0);
+                    ui.label("The output manifest does not match the current files.");
+                    if mm.model_changed {
+                        ui.label("The trained model has changed since the last run.");
+                    }
+                    if !mm.folders.is_empty() {
+                        ui.label(format!("Folders to reproject: {}", mm.folders.join(", ")));
+                    }
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().button_padding = egui::vec2(16.0, 8.0);
+                        if ui.button("Reproject").clicked() { act = 1; }
+                        if ui.button("Skip").clicked() { act = 2; }
+                        if ui.button("Cancel").clicked() { act = 3; }
+                    });
+                });
+            if act != 0 {
+                self.ask_manifest = None;
+                if let Some(mut p) = self.prepared.take() {
+                    match act {
+                        1 => {
+                            // 어긴 폴더만 남긴다. 폴더 목록이 비어 있으면(모델만 바뀜) 전체다.
+                            let re: Vec<String> = if mm.folders.is_empty() {
+                                p.proj_sel.iter().map(|(_, r)| r.clone()).collect()
+                            } else {
+                                mm.folders.clone()
+                            };
+                            p.proj_sel.retain(|(_, r)| re.contains(r));
+                            self.start_run(p, false);
+                        }
+                        2 => { self.start_run(p, false); }
+                        _ => { self.status = "Analysis cancelled".into(); }
+                    }
+                }
+            }
+        }
+
         // 실행 스레드가 끝났으면 상태를 갱신하고 다시 그린다.
         if self.running {
             if self.done.load(Ordering::Relaxed) {
@@ -1696,7 +1773,7 @@ fn main() -> eframe::Result<()> {
         .with_inner_size([1000.0, 800.0])
         .with_resizable(false)
         .with_icon(icon), ..Default::default() };
-    eframe::run_native("MaxentRust 1.0.1", opts, Box::new(move |cc| {
+    eframe::run_native(&version_text(), opts, Box::new(move |cc| {
         cc.egui_ctx.set_fonts(fonts);
         let mut app = App::new();
         // 저장해 둔 maxent.ini가 있으면 시작 설정으로 불러온다.

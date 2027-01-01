@@ -261,6 +261,8 @@ fn main() {
         maxent_core::output::write_replicate_outputs(&out, &species, &grids_clone[0], &acc, kind, &eng.layer_names(), has_test, &cmd, &jk_acc);
         eprintln!("반복 {} 종류 {} 완료", acc.len(), kind);
     }
+    // 학습이 끝났으면 매니페스트의 모델 파트를 쓴다. 읽기와 질문은 GUI가 맡는다.
+    maxent_core::manifest::record_model(&out, &species, &layers, &output_format, replicates);
 
     // 반응곡선: 각 변수를 최소~최대에서 100단계로 바꾸며의 예측 밀도를 PNG·CSV로 쓴다.
     // 반복이 있으면 곡선은 반복별로 쓰므로 기본 모델은 쓰지 않는다(자바와 동일).
@@ -277,6 +279,8 @@ fn main() {
                 eprintln!("projection: {e}");
             }
         }
+        // CLI는 쓰기만 한다. 매니페스트에 투영 파일의 해시를 남긴다.
+        maxent_core::manifest::record_projection(&out, &species, "", &[]);
     }
     // 자바 Runner는 마지막에 "Ending"을 찍고 로그를 닫는다.
     maxent_core::log::echoln("Ending");

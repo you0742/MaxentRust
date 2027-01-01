@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.2
+
+### Added
+
+- Consistency manifest: one `maxent_manifest.json` sits at the output root. When
+  training ends it writes the model part (species name, base lambdas SHA-256,
+  replicate count, replicate lambdas hashes, training time, layer path, output
+  format), and each time one projection folder finishes it adds that folder's
+  record (relative path, replicate numbers, species-prefixed .asc file hashes,
+  done time). On Run it compares hashes, and when broken folders exist it opens
+  a Reproject/Skip/Cancel dialog. Reproject reruns only the broken folders. The
+  CLI only writes. The code is in `crates/maxent-core/src/manifest.rs`.
+- Build number: the GUI `build.rs` reads the compile time and makes
+  `Build:yyMMddHHmm`. The window title and the Help version line show it as
+  `MaxentRust 1.0.2 (Build:<number>)`.
+- Projection folder relative paths now use slashes, so the manifest key and the
+  output subfolder path are not tied to the platform separator.
+
 ## 1.0.1
 
 ### Added

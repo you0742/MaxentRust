@@ -1,6 +1,6 @@
-# v1.0.1 태그를 현재 커밋으로 옮기고, 릴리즈 본문과 에셋을 갱신한다.
+# v1.0.2 태그를 현재 커밋으로 옮기고, 릴리즈 본문과 에셋을 갱신한다.
 $Repo = "you0742/MaxentRust"
-$Tag = "v1.0.1"
+$Tag = "v1.0.2"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 
@@ -13,10 +13,9 @@ $pass = (($cred -split "`n") | Where-Object { $_ -like "password=*" }) -replace 
 $head = @{ Authorization = "Basic " + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${user}:${pass}")) }
 
 $body = @"
-MaxentRust 1.0.1: Java MaxEnt 3.4.4를 Windows 네이티브 Rust로 포팅한 릴리즈.
+MaxentRust 1.0.2: Java MaxEnt 3.4.4를 Windows 네이티브 Rust로 포팅한 릴리즈.
 
-추가: 투영만 실행(테마 행의 Projection only), 투영 폴더 선택 dialog와 출력 하위 폴더 미러, 하단 막대 박스 배치.
-수정: 스윕 무한 반복, 색바 언더플로, log 테스트 교착, 투영만일 때 덮어쓰기 확인.
+추가: 정합성 매니페스트(출력 루트 maxent_manifest.json, 학습 모델 해시와 폴더별 투영 기록, 재실행 시 재투영 질문), 빌드 번호(Build:yyMMddHHmm).
 상세: CHANGELOG.md
 "@
 

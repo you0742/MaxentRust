@@ -1,4 +1,4 @@
-# MaxentRust v1.0.1
+# MaxentRust v1.0.2
 
 변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있다(영문 [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md)).
 
@@ -93,6 +93,11 @@ cd maxent-rust
   개)가 맡아 병렬로 투영하고, 끊기면 합쳐진 폴더는 건너뛴다. 통합 파일은
   `<종>_<폴더>_avg.asc` 형식이고 반복별 투영은 HTML을 쓰지 않는다. Browse는
   경로를 누적하지 않고 선택한 폴더로 교체한다.
+- 정합성 매니페스트: 출력 루트의 `maxent_manifest.json`에 학습이 끝날 때 모델
+  파트(람다스 해시, 반복 수, 학습 시각 등)를 쓰고, 투영 폴더 하나가 끝날 때마다
+  그 폴더의 기록을 추가한다. Run을 누르면 해시를 대조해 어긴 폴더가 있으면
+  재투영·건너뛰기·취소를 묻는 dialog가 뜬다.
+- 창 제목과 도움말 버전 줄에 빌드 번호(`Build:yyMMddHHmm`, 컴파일 시각)가 보인다.
 - Auto 특성은 원본과 달리 비활성화한다.
 
 ## 정합성

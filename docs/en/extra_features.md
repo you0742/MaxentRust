@@ -104,3 +104,33 @@ executable resource with winres. The icon is drawn by `assets/make_icon.py`, whi
 saves icon.png, icon.ico (16-256px), and icon.rgba (256x256 raw RGBA). The GUI passes
 the compiled-in icon.rgba to the eframe viewport as the window icon, so the title bar
 and taskbar icons show the same picture.
+
+## Build number
+
+The GUI `build.rs` reads the compile time and makes a build number in `Build:yyMMddHHmm`
+form. The window title and the version line in Help show it as
+`MaxentRust <version> (Build:<number>)`, and the number is the date and time that
+build was made.
+
+## Consistency manifest
+
+One `maxent_manifest.json` sits at the output root. This is not in the original Java
+and manages rerun consistency of the port. The code is in
+`crates/maxent-core/src/manifest.rs`.
+
+The model part is written when training ends. It holds the species name, the SHA-256
+hash of the base lambdas file, the replicate count, the hashes of the replicate
+lambdas files, the training time, the layer path, and the output format. The
+projection part is added each time one folder finishes. It holds the folder relative
+path, the projected replicate numbers, the names and hashes of the species-prefixed
+.asc files written into that folder, and the done time. Hashes are SHA-256 and the
+target is only the species-prefixed .asc files, not whole files.
+
+On Run the manifest is read and three things are checked. Whether the current
+lambdas hash matches the record, whether each selected folder has a record, and
+whether the recorded file hashes match the current files. If any fails, a
+"Projection consistency" dialog opens. The buttons are Reproject (rerun only the
+broken folders, or all when only the model changed), Skip (continue as is), and
+Cancel. When there is no manifest it is the first run, so it proceeds without
+asking. The parallel projection "skip merged folders" judgment is backed by this
+manifest record. The CLI only writes; reading and asking are the GUI's job.
