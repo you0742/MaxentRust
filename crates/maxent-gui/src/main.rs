@@ -641,11 +641,12 @@ impl App {
                     let lam_path = {
                         let base = Path::new(&out).join(format!("{}.lambdas", species));
                         if base.exists() { base } else {
-                            let mut cands: Vec<_> = std::fs::read_dir(&out).filter_map(|e| e.ok())
+                            let mut cands: Vec<_> = std::fs::read_dir(&out).ok()
+                                .into_iter().flatten().filter_map(|e| e.ok())
                                 .map(|e| e.path())
                                 .filter(|p| p.extension().map(|x| x == "lambdas").unwrap_or(false))
                                 .filter(|p| p.file_stem()
-                                    .map(|s| s.to_string_lossy().starts_with(&format!("{}_{}", species)))
+                                    .map(|s| s.to_string_lossy().starts_with(&format!("{}_", species)))
                                     .unwrap_or(false))
                                 .collect();
                             cands.sort();
