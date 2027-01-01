@@ -746,33 +746,32 @@ impl App {
                             let total_work = (idxs.len() * proj_sel.len()).max(1);
                             let max_it = st.maximumiterations.max(1) as f64;
                             let mut completed = 0usize;
-                            for i in &idxs {
-                                let lp = Path::new(&out).join(format!("{}_{i}.lambdas", species));
-                                let text = std::fs::read_to_string(&lp).unwrap_or_default();
-                                let lam = maxent_core::brt::parse_lambdas(&text);
-                                let mut eng0 = Engine::new(names.clone(), grids.clone(), cat.clone());
-                                if st.randomseed { eng0.set_random_seed(0); }
-                                let bg = eng0.select_background(st.maximumbackground);
-                                let pts = eng0.collect_pts(&points, &bg);
-                                let mut eng = Engine::from_lambdas(names.clone(), std::sync::Arc::new(grids.clone()), cat.clone(), &lam, pts);
-                                eng.set_output_format(&st.outputformat);
-                                eng.attach_msg(msg.clone());
-                                if let Ok(mut g) = msg.lock() { *g = format!("Projecting replicate {i}"); }
-                                for (d, rel) in &proj_sel {
-                                    let out_sub = if rel.is_empty() { out.clone() }
-                                        else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
-                                    std::fs::create_dir_all(&out_sub).ok();
-                                    if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &format!("{species}_{i}"), d, &points, &test) {
-                                        if let Ok(mut g) = msg.lock() { *g = e; }
-                                    }
-                                }
-                                completed += proj_sel.len();
-                                progress.store(((completed as f64 / total_work as f64) * max_it) as usize, Ordering::Relaxed);
-                                eng.mark_done();
-                            }
+                            // 폴더 하나를 큐로 잡아 그 안에 반복 전체를 투영한다. 중간에
+                            // 끊기면 이미 합쳐진 폴더는 건너뛰어 이어서 한다.
                             for (d, rel) in &proj_sel {
                                 let out_sub = if rel.is_empty() { out.clone() }
                                     else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
+                                std::fs::create_dir_all(&out_sub).ok();
+                                if Path::new(&out_sub).join(format!("{species}_avg.asc")).exists() { continue; }
+                                for i in &idxs {
+                                    let lp = Path::new(&out).join(format!("{}_{i}.lambdas", species));
+                                    let text = std::fs::read_to_string(&lp).unwrap_or_default();
+                                    let lam = maxent_core::brt::parse_lambdas(&text);
+                                    let mut eng0 = Engine::new(names.clone(), grids.clone(), cat.clone());
+                                    if st.randomseed { eng0.set_random_seed(0); }
+                                    let bg = eng0.select_background(st.maximumbackground);
+                                    let pts = eng0.collect_pts(&points, &bg);
+                                    let mut eng = Engine::from_lambdas(names.clone(), std::sync::Arc::new(grids.clone()), cat.clone(), &lam, pts);
+                                    eng.set_output_format(&st.outputformat);
+                                    eng.attach_msg(msg.clone());
+                                    if let Ok(mut g) = msg.lock() { *g = format!("Projecting replicate {i} of {}", rel); }
+                                    if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &format!("{species}_{i}"), d, &points, &test) {
+                                        if let Ok(mut g) = msg.lock() { *g = e; }
+                                    }
+                                    completed += 1;
+                                    progress.store(((completed as f64 / total_work as f64) * max_it) as usize, Ordering::Relaxed);
+                                    eng.mark_done();
+                                }
                                 maxent_core::output::write_projection_summary(&out_sub, &species);
                             }
                         }
