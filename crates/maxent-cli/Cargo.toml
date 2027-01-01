@@ -1,0 +1,10 @@
+[package]
+name = "maxentrust-cli"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+maxent-core = { path = "../maxent-core" }
+
+[build-dependencies]
+winres = "0.1"

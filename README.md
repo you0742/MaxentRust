@@ -1,1 +1,148 @@
-# MaxentRust
+# maxent-rust
+
+원본 Java MaxEnt 3.4.4를 독립 Windows 네이티브 Rust 프로그램으로 이식한 워크스페이스다.
+프로그램 이름은 MaxentRust이고, 실행 파일은 maxentrust-cli.exe와 maxentrust-gui.exe다.
+JVM·JRE·JDK·JAR 의존 없이 Windows 10/11 x64에서 동작하며, 자바의 계산식·처리 순서·기본값·
+출력 파일 구성을 그대로 따른다.
+
+크레이트 구성은 자바 클래스를 1:1로 대응시킨다.
+
+- `maxent-core`: 학습·예측 엔진(`Engine`, `Space`, `Sequential`, `Feature`, `Grid`, `JRandom`)과
+  출력 작성(`output`), 그래프 렌더러(`plot_png`).
+- `maxentrust-cli`(디렉터리 crates/maxent-cli): 명령행 진입점. 원본 MaxEnt CLI와 같은 인수를 받고 부속 도구 27종을 서브커맨드로 제공한다.
+- `maxentrust-gui`(디렉터리 crates/maxent-gui): egui 기반 GUI. 원본과 같은 실행 흐름과 설정·진행·취소·파일 선택을 제공한다.
+
+## 빌드
+
+```powershell
+cd maxent-rust
+& "$env:USERPROFILE\.cargo\bin\cargo.exe" build --release
+```
+
+전체 워크스페이스가 경고 없이 빌드된다. 실행 파일은 `target/release/maxentrust-cli.exe`와
+`target/release/maxentrust-gui.exe`에 생성된다. 테스트는 다음이 통과한다.
+
+```powershell
+& "$env:USERPROFILE\.cargo\bin\cargo.exe" test --release -p maxent-core
+```
+
+## 실행
+
+명령행 사용 예는 다음과 같다.
+
+```powershell
+.\target\release\maxentrust-cli.exe `
+  -e .\01.SpeicesLIST\Kaloula_borealis.csv `
+  -x .\02.ASCII_DATA\GCM-Current\SSP-Current\Present `
+  -o .\out `
+  maximumbackground=1000
+```
+
+인수는 원본과 같은 이름을 쓴다.
+
+- `-e`: 표본 파일.
+- `-x`: 환경 레이어 디렉터리.
+- `-o`: 출력 디렉터리. 비어 있으면 표본이 있는 폴더를 쓴다.
+- `maximumbackground=N`: 배경 점 수(기본 10000).
+- `jackknife`: 변수 중요도(잭나이프)를 결과 CSV와 요약 페이지에 더한다.
+- `responsecurves`: 변수별 반응곡선 PNG와 `_responseCurves.csv`를 쓴다.
+- `outputformat=형식`: 예측 격자 출력 형식(Cloglog/Logistic/Cumulative/Raw).
+- `defaultprevalence=값`: Logistic 형식의 기본 출현율(기본 0.5).
+- `replicates=N`: 반복 실행 수. `replicatetype=종류`(Crossvalidate/Bootstrap/Subsample)와 함께 쓴다.
+- `randomtestpoints=N`: 반복별 테스트 점 비율.
+- `projectionlayers=DIR`: 학습 모델을 DIR 레이어에 투영하고 MESS를 쓴다.
+- `betamultiplier=값`: 정규화 배수(기본 1).
+- `maximumiterations=N`, `convergence=값`: 훈련 반복 상한과 수렴 문턱.
+- `randomseed=값`: 학습 난수 시드.
+- `linear=`, `quadratic=`, `product=`, `threshold=`, `hinge=`: 특성 클래스 토글.
+- `multicore`, `threads=N`: 병렬 실행과 워커 수(자동 또는 2~6).
+
+투영하면 예측 `.asc`, 클램핑 차분 `.asc`, 신규성 `.asc`, 한계 변수 `.asc`와 점 겹침 PNG가
+함께 기록된다. 반복 분석은 반복별 `.asc`·`.html`·ROC·반응곡선과 요약 격자 5종·요약 HTML을 쓴다.
+
+## GUI
+
+표본·레이어·출력·투영 경로를 고르고 특성(Linear/Quadratic/Product/Threshold/Hinge/Auto)을
+선택한 뒤 실행한다. 원본과 같은 흐름을 제공한다.
+
+- 상단 패널: Samples·Environmental layers·출력·투영 경로, 특성 체크, Output format·Output file type.
+- 하단: Preset(Select·이름·Save·Delete), Single-core/Multi-core, Workers(Auto 또는 2~6),
+  Theme(Auto/Light/Dark), Run·Settings·Help·View. UI 문자열은 전부 영문이다.
+- 설정 dialog: 원본 parameters.csv의 CORE/BASIC/ADVANCED/EXPERIMENTAL 항목과 툴팁,
+  확인/취소. 확인은 설정을 적용하고 `maxent.ini`에도 저장한다.
+- 실행은 별도 스레드에서 진행되고, 코어별 진행 줄이 단계(배경 점 선택·기본 적합·반복 적합·
+  잭나이프)와 회차 진행을 보여 준다. 분석 취소 버튼(Analysis Cancel)이 있다.
+- 출력 파일이 이미 있으면 지우고 다시 실행/덮어쓰기/취소를 묻는 확인 dialog가 뜬다.
+  "Skip if output exists"가 켜져 있으면 건너뛴다.
+- Auto 특성은 원본과 달리 비활성화한다.
+
+## 정합성
+
+자바 기준 출력과 대조한 요약이다. 영역별 표와 남은 차이, 재현 명령은
+`docs/consistency_report.md`에 있다.
+
+- 배경 점 1000개, 초기·최종 손실, `.lambdas` 99행, `_samplePredictions.csv`, `maxentResults.csv`
+  85열, `_omission.csv` 391행: 완전 일치.
+- 예측 `.asc` 최대차 1e-6(Cumulative 0.003), 잭나이프 40 이득 5e-05, 투영·MESS 5.1e-05.
+- 반복 분석은 분할·배경 점 완전 일치, 요약 격자 값 수준 일치, 평균 격자 최대차 약 0.1
+  (생성기 순서 차이).
+- 부속 도구 27종은 완전 일치 또는 5e-05.
+
+## 부속 도구
+
+원본 `density.tools`의 도구를 명령행 서브커맨드로 제공한다. 각 도구는 자바와 같은 인수를 받는다.
+
+- `correlation 격자1 격자2`: 두 격자의 피어슨 상관계수를 출력한다.
+- `mask 입력 마스크 출력`: 두 격자 모두 값이 있는 셀만 남긴다.
+- `threshold 입력 임계값 출력`: 임계값 이상은 1, 미만은 0.
+- `sum 격자...`: 각 격자의 유효 셀 합을 출력한다.
+- `addconstant 오프셋 출력폴더 격자...`: 모든 셀에 오프셋을 더한 격자를 쓴다.
+- `union 출력 격자...`: 적어도 하나에 값이 있는 셀은 1(nodata 0).
+- `count [-t 임계값] [-c] 격자...`: 유효 셀 수·합·임계값 이상 비율(범주별 개수)을 출력한다.
+- `scatter 격자...`: 무작위 셀 10000개를 뽑아 값을 한 줄에 출력한다.
+- `coarsen 반경 출력폴더 격자...`: (2반경+1) 블록 합으로 격자를 줄인다.
+- `plus 출력 격자...`: 여러 격자의 평균.
+- `toboolean 입력 출력`: 값이 있는 셀은 1.
+- `dimensions 격자...`: 격자 치수(열·행·모서리·셀크기)를 출력한다.
+- `checkerboard 표본행렬 블록행 블록열 오프셋 접미사 격자`: 표본을 블록 홀짝으로 학습/시험 CSV로 나눈다.
+- `histogram [-b 빈수] 격자...`: 레이어별 히스토그램(빈 중심·분수)을 출력한다.
+- `interpolate 격자1 격자 연도1 연도2 간격 출력폴더 접미사`: 두 격자 사이를 선형 보간한다.
+- `csvtogrid CSV x열 y열 차원격자 출력`: CSV 점으로 0/1 격자를 만든다.
+- `subsample 입력폴더 출력폴더 간격 형식`: 격자를 간격으로 표본 추출한다.
+- `reproject [-x -y -r -c -s -f] 출력폴더 격자...`: 새 차원으로 격자를 다시 샘플링한다.
+- `filtersamples 표본 마이드스트 출력`: 마이드스트 이내 점제를 버리고 표본을 거른다.
+- `jiggle [-p 백분율] CSV`: 레이어 값에 무작위 잡음을 더해 새 CSV를 쓴다.
+- `reduce 입력폴더 출력폴더 [목표셀수]`: 유효 셀 수로 정한 간격으로 격자를 줄인다.
+- `restrict [-s 표본] [-p 마이드스트] [-P 맥스디스트] 입력 출력`: 표본 거리에 따라 격자 값을 줄인다.
+- `randomsample 개수 격자...`: 격자에서 무작위 배경 점을 뽑아 좌표와 레이어 값을 출력한다.
+- `jackauc 종 표본폴더`: 잭나이프 격자별로 표본점 값과 그 아래 셀 비율을 출력한다.
+- `eval 예측CSV 출현목록 미출현목록`: AUC·상관·제곱오차·오분류를 출력한다.
+- `csv2grid [-r 행] [-c 열] 템플릿 CSV 값열 출력`: 행·열 색인 CSV로 격자를 만든다.
+- `mid 격자폴더 출력`: 레이어 값의 중앙 영역 가중으로 출현 확률 격자를 쓴다.
+- `getvalall 격자폴더`: 모든 레이어에 값이 있는 셀의 좌표와 값을 탭으로 출력한다.
+- `randomsample3 개수 격자...`: 값이 있는 무작위 셀을 뽑아 좌표와 값을 출력한다.
+- `nceasmonge 예측파일 표본파일 접미사`: 예측값과 표본 id를 짝지어 CSV를 쓴다.
+- `frombrt 예측파일 행 열 출력`: BRT 예측 파일을 격자로 쓴다.
+- `limitingfactor`(실행 플래그): 학습 후 각 셀의 한계 변수 격자와 변수 인덱스 표를 쓴다.
+
+자바 기준과 대조해 상관계수·합·개수·임계값·합집합·히스토그램·치수·체크보드·randomsample·
+restrict·reduce·eval·csv2grid·mid은 완전 일치(부동소수 반올림 5e-05 이내), 마스크·coarsen·
+plus·서브샘플·재투영도 반올림 범위 안에서 일치한다. 필터샘플과 지글은 자바가 시간 시드를
+써서 재현 대상이 아니고, 잭나이프 AUC는 잭나이프 격자(`_j*.mxe`)가 있을 때 동작한다.
+
+## 문서
+
+- `docs/consistency_report.md`: 영역별 이식 정합성, 남은 차이, 재현 방법.
+- `docs/source_inventory.md`: 원본 자바 소스 인벤토리와 이식 상태.
+- `docs/migration_matrix.md`: 자바 클래스별 Rust 대응 표.
+- `docs/numerical_parity.md`: 자바 기준과 러스트의 수치 동등성.
+- `docs/test_report.md`: 회귀 테스트와 수치 동등성 보고서.
+- `docs/build_guide.md`: 빌드·실행·옵션 가이드.
+- `docs/license.md`: 원본 라이선스와 기준 커밋(`963d0114`).
+- `docs/porting_status.md`: GitHub 저장소와 대조한 클래스별 이식 현황.
+- `docs/porting_roadmap.md`: 남은 항목의 단계별 이식 순서와 검증 기준.
+
+## 라이선스
+
+원본 자바 소스는 Steven Phillips, Miro Dudik, Rob Schapire의 MIT형 라이선스를 따르고,
+러스트 이식본은 이를 상속한다. 원문은 `docs/license.md`에 있다.
