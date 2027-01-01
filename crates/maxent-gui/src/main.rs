@@ -771,7 +771,9 @@ impl App {
                                             let mut eng = Engine::from_lambdas(names.clone(), std::sync::Arc::new(grids.clone()), cat.clone(), &lam, pts);
                                             eng.set_output_format(&st.outputformat);
                                             eng.attach_msg(msg.clone());
-                                            if let Ok(mut g) = msg.lock() { *g = format!("Projecting replicate {i} of {rel}"); }
+                                            // 문구에 완료 폴더/전체 폴더 수를 함께 실어
+                                            // 백분율 대신 개수로 진행을 보여 준다.
+                                            if let Ok(mut g) = msg.lock() { *g = format!("Projecting replicate {i} of {rel} [{}/{}]", folders_done.load(Ordering::Relaxed), proj_sel.len()); }
                                             if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &format!("{species}_{i}"), d, &points, &test) {
                                                 if let Ok(mut g) = msg.lock() { *g = e; }
                                             }
@@ -1125,7 +1127,9 @@ impl eframe::App for App {
                             // 반복 번호는 이 워커가 지금 맡은 반복(전체 중), 퍼센트는 그 단계의 회차 진행이다.
                             let base = if rep_k == 0 {
                                 let stage_msg = if detail.is_empty() { "Preparing".to_string() } else { detail.clone() };
-                                if rows == 1 { format!("{} ({}%)", stage_msg, pct) }
+                                // 투영 문구는 이미 완료/전체 폴더 수를 싣므로 백분율을 붙이지 않는다.
+                                if stage_msg.starts_with("Projecting") { stage_msg }
+                                else if rows == 1 { format!("{} ({}%)", stage_msg, pct) }
                                 else { format!("Worker {}, {} ({}%)", k + 1, stage_msg, pct) }
                             } else if stage_k >= 2 {
                                 // 잭나이프는 변수당 빼고/단독 학습 두 번, 반복이 있으면 전체 모델 한 번이 더 추가된다.
