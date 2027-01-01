@@ -591,7 +591,8 @@ impl App {
         let prepared = Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, projection_only: self.projection_only, st };
         // 출력 파일이 이미 있으면 자바처럼 처리한다. skipIfExists면 건너뛰고,
         // askoverwrite면 지우고 다시/덮어쓰기/취소를 고르는 dialog를 연다.
-        if self.outputs_exist(&prepared.out, &prepared.species) {
+        // 투영만 할 때는 모델 파일을 지우지 않으므로 확인할 것이 없다.
+        if !prepared.projection_only && self.outputs_exist(&prepared.out, &prepared.species) {
             if prepared.st.skipifexists {
                 self.status = format!("Skipped {}: output files already exist", prepared.species);
                 return;
