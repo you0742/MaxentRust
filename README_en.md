@@ -104,7 +104,8 @@ Pick the samples, layers, output, and projection paths, choose features
   checked by default). Projection results are written into subfolders under the
   output directory that mirror the selected root's structure. A single folder is
   the relative path starts at the selected folder's name, so the output mirrors
-  the whole subtree under that name.
+  the whole subtree under that name. One worker (up to four) takes each folder
+  and projects in parallel; interrupted runs skip already-merged folders.
 - Auto features are deactivated, unlike the original.
 
 ## Consistency

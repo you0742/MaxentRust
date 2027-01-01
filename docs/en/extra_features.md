@@ -88,7 +88,9 @@ that directly contain .asc files and opens a checkbox dialog (all checked by
 default; uncheck what to exclude). Projection results are written into
 subfolders under the output directory that mirror the selected root's structure.
 The relative path starts at the selected folder's name, so the output mirrors
-the whole subtree under that name. When more than 100 leaves are found, the status line
+the whole subtree under that name. One worker (up to four) takes each folder and
+projects in parallel; interrupted runs skip already-merged folders. When more
+than 100 leaves are found, the status line
 shows the count so over-projection is visible. The expansion rule is
 `expand_projection`, covered by a unit test against the real data folders. The
 original Java program has no such option.

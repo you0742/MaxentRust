@@ -640,7 +640,9 @@ remaining items in `docs/porting_roadmap.md`.
   that directly contain .asc files and opens a checkbox dialog (all checked by
   default). Chosen leaves are projected into subfolders under the output
   directory that mirror the selected root's structure; a single folder is written
-  starting at the selected folder's name. When more than 100 leaves
+  starting at the selected folder's name. One worker (up to four) takes each
+  folder and projects in parallel; interrupted runs skip already-merged folders.
+  When more than 100 leaves
   are found the status line shows the count. The expansion rule is
   `expand_projection`, covered by a unit test against the real data folders.
   Not present in the Java original.
