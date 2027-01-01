@@ -1,4 +1,4 @@
-# maxent-rust
+# MaxentRust v1.0.0
 
 A workspace that ports the original Java MaxEnt 3.4.4 to a standalone Windows-native
 Rust program. The program name is MaxentRust, and the executables are
