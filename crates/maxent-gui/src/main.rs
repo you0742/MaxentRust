@@ -1354,7 +1354,7 @@ impl eframe::App for App {
 
         if self.show_help {
             egui::Window::new("Info").show(ctx, |ui| {
-                ui.label("MaxentRust 1.0.0");
+                ui.label("MaxentRust 1.0.1");
                 ui.label("Port of the original Java MaxEnt 3.4.4.");
                 if ui.button("Close").clicked() { self.show_help = false; }
             });
@@ -1611,7 +1611,7 @@ fn main() -> eframe::Result<()> {
         .with_inner_size([1000.0, 800.0])
         .with_resizable(false)
         .with_icon(icon), ..Default::default() };
-    eframe::run_native("MaxentRust 1.0.0", opts, Box::new(move |cc| {
+    eframe::run_native("MaxentRust 1.0.1", opts, Box::new(move |cc| {
         cc.egui_ctx.set_fonts(fonts);
         let mut app = App::new();
         // 저장해 둔 maxent.ini가 있으면 시작 설정으로 불러온다.

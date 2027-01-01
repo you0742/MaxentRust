@@ -1,4 +1,6 @@
-# MaxentRust v1.0.0
+# MaxentRust v1.0.1
+
+변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있다(영문 [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md)).
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25865491.svg)](https://doi.org/10.5281/zenodo.25865491)
 

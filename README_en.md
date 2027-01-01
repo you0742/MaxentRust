@@ -1,4 +1,6 @@
-# MaxentRust v1.0.0
+# MaxentRust v1.0.1
+
+Changelog: [CHANGELOG.md](CHANGELOG.md) (Korean) and [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md).
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25865491.svg)](https://doi.org/10.5281/zenodo.25865491)
 
