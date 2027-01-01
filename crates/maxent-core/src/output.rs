@@ -1636,17 +1636,17 @@ pub fn write_projection_summary(out_dir: &str, species: &str, prefix: &str) {
         max[idx] = vals[vals.len() - 1];
         median[idx] = if vals.len() % 2 == 0 { (vals[vals.len() / 2 - 1] + vals[vals.len() / 2]) / 2.0 } else { vals[vals.len() / 2] };
     }
-    // 다른 투영 파일과 같이 폴더 이름 접미사를 붙인다.
+    // 다른 투영 파일과 같이 폴더 이름이 종 이름 뒤에 오게 붙인다.
     let mut g = Grid::new(src.xmin, src.ymin, src.cell, src.cols, src.rows);
     for (name, vals) in [("avg", &avg), ("stddev", &stddev), ("min", &min), ("max", &max), ("median", &median)] {
         g.values.copy_from_slice(vals);
-        g.write_asc(&Path::new(out_dir).join(format!("{}_{}_{}.asc", species, name, prefix)).to_string_lossy(), -9999.0).ok();
+        g.write_asc(&Path::new(out_dir).join(format!("{}_{}_{}.asc", species, prefix, name)).to_string_lossy(), -9999.0).ok();
     }
     fs::create_dir_all(Path::new(out_dir).join("plots")).ok();
     for (name, vals) in [("avg", &avg), ("stddev", &stddev), ("min", &min), ("max", &max), ("median", &median)] {
         let mut gg = Grid::new(src.xmin, src.ymin, src.cell, src.cols, src.rows);
         gg.values.copy_from_slice(vals);
-        grid_png(&Path::new(out_dir).join("plots").join(format!("{}_{}_{}.png", species, name, prefix)), &gg, 0.0, 1.0);
+        grid_png(&Path::new(out_dir).join("plots").join(format!("{}_{}_{}.png", species, prefix, name)), &gg, 0.0, 1.0);
     }
 }
 
@@ -1930,7 +1930,7 @@ mod tests {
         let dir = "D:\\Py_code\\TEST\\REA_ArcMAP\\03.Result\\GISS-E2-1-G\\SSP126\\2021-2040";
         if !std::path::Path::new(dir).exists() { return; }
         write_projection_summary(dir, "Kaloula_borealis", "2021-2040");
-        assert!(std::path::Path::new(dir).join("Kaloula_borealis_avg_2021-2040.asc").exists());
+        assert!(std::path::Path::new(dir).join("Kaloula_borealis_2021-2040_avg.asc").exists());
     }
 
     #[test]
