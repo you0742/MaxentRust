@@ -957,6 +957,12 @@ impl eframe::App for App {
                         ui.selectable_value(&mut self.theme, 1, "Light");
                         ui.selectable_value(&mut self.theme, 2, "Dark");
                     });
+                // 투영만 체크는 테마 행의 Auto 바로 뒤에 둔다. 하단 바에서는
+                // 취소 버튼과 겹쳐 레이아웃이 어색했기 때문이다.
+                let r = ui.checkbox(&mut self.projection_only, "Projection only");
+                if self.settings.showtooltips {
+                    r.on_hover_text("Project without training: load the trained model (.lambdas) from the output directory and apply it to the projection layers.");
+                }
                 // 상태 표시는 테마와 같은 행의 오른쪽에 붉은색 계열로 둔다.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let col = if light { egui::Color32::from_rgb(0xDC, 0x26, 0x26) } else { egui::Color32::from_rgb(0xF8, 0x71, 0x71) };
@@ -984,11 +990,6 @@ impl eframe::App for App {
                         if ui.add_sized([w, 26.0], egui::Button::new("Analysis Cancel")).clicked() {
                             self.cancel.store(true, Ordering::Relaxed);
                         }
-                    }
-                    // 취소 버튼 왼쪽에 투영만 체크를 둔다.
-                    let r = ui.checkbox(&mut self.projection_only, "Projection only");
-                    if self.settings.showtooltips {
-                        r.on_hover_text("Project without training: load the trained model (.lambdas) from the output directory and apply it to the projection layers.");
                     }
                 });
             });

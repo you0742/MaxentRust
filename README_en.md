@@ -85,7 +85,7 @@ Pick the samples, layers, output, and projection paths, choose features
   `maxent.ini`.
 - Runs happen on a separate thread, and per-core progress lines show the stages
   (background point selection, base fit, replicate fits, jackknife) and round progress.
-  An Analysis Cancel button is present. To the left of the cancel button, the
+  An Analysis Cancel button is present. On the theme row, right after Auto, the
   "Projection only" checkbox skips training and projects with the trained model
   (.lambdas) already in the output directory; the overwrite check is skipped too.
   If the base model is missing, it trains again.

@@ -71,8 +71,8 @@ The Help button opens an info window with the version and the port origin.
 
 ## Projection-only runs
 
-A "Projection only" checkbox sits to the left of the cancel button on the bottom
-bar. When checked, Run skips training and projects with the `<species>.lambdas`
+A "Projection only" checkbox sits on the theme row, right after the Auto combo.
+When checked, Run skips training and projects with the `<species>.lambdas`
 coefficients file already in the output directory; the overwrite dialog is
 skipped too because nothing is deleted. If the base model is missing, it trains
 again. The coefficients are rebuilt
