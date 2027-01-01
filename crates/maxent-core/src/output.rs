@@ -1920,6 +1920,15 @@ pub fn show_png(path: &Path, g: &Grid) {
 mod tests {
     use super::*;
 
+    /// 실제 결과 폴더에 요약 격자가 없으면 지금 만들어 확인한다.
+    #[test]
+    fn 투영_요약_결과_폴더() {
+        let dir = "D:\\Py_code\\TEST\\REA_ArcMAP\\03.Result\\GISS-E2-1-G\\SSP126\\2021-2040";
+        if !std::path::Path::new(dir).exists() { return; }
+        write_projection_summary(dir, "Kaloula_borealis");
+        assert!(std::path::Path::new(dir).join("Kaloula_borealis_avg.asc").exists());
+    }
+
     #[test]
     fn 범례_라벨_자바_대조() {
         // 자바 실측: min=0 max=16.104169845581055, 14개 라벨.
