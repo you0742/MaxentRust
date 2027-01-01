@@ -1043,10 +1043,13 @@ impl eframe::App for App {
                 if self.settings.showtooltips {
                     r.on_hover_text("Project without training: load the trained model (.lambdas) from the output directory and apply it to the projection layers.");
                 }
-                // 상태 표시는 행 끝 오른쪽에 붉은색 계열로 둔다.
+                // 상태 표시는 행 끝 오른쪽에 붉은색 계열로 둔다. 실행 중이면 진행
+                // 문구(예: "Projecting replicate 3")를 대신 띄워 투영 중임을 알린다.
+                let detail = self.msg.lock().map(|g| g.clone()).unwrap_or_default();
+                let status_text = if self.running && !detail.is_empty() { detail } else { self.status.clone() };
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let col = if light { egui::Color32::from_rgb(0xDC, 0x26, 0x26) } else { egui::Color32::from_rgb(0xF8, 0x71, 0x71) };
-                    ui.label(egui::RichText::new(&self.status).color(col));
+                    ui.label(egui::RichText::new(&status_text).color(col));
                 });
             });
             });
@@ -1129,12 +1132,7 @@ impl eframe::App for App {
                         }
                     });
                 }
-                // 진행 중 메시지(예: "Projecting replicate 3")는 막대 아래에 초록 글자로
-                // 남기되, 막대가 움직이면(진행이 올라가면) 막대 문구에 이미 들어 있으므로
-                // 줄을 생략한다.
-                if self.running && !detail.is_empty() && v == 0 {
-                    ui.label(egui::RichText::new(&detail).color(egui::Color32::from_rgb(0x22, 0xC5, 0x5E)));
-                }
+
             }
         });
 
