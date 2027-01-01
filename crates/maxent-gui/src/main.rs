@@ -901,8 +901,12 @@ impl eframe::App for App {
         }
         // 하단: Run·Settings·Help를 창 폭에 맞춰 세 개 등폭 버튼으로(자바 SOUTH).
         egui::TopBottomPanel::bottom("footer").show(ctx, |ui| {
+            // 두 줄의 폭은 버튼 행의 Run~View 네 개까지와 같게 맞춘다.
+            let bw = (ui.available_width() - 16.0 - 48.0) / 5.0;
+            let row_w = bw * 4.0 + 36.0;
             // 프리셋: 종·레이어·출력폴더·환경설정을 이름으로 저장하고 불러온다.
             ui.horizontal(|ui| {
+                ui.set_width(row_w);
                 ui.label("Preset");
                 // 저장된 프리셋이 먼저 오고, 신규 이름 칸과 저장이 뒤에 온다.
                 let presets = list_presets();
@@ -930,19 +934,17 @@ impl eframe::App for App {
                     self.preset_sel.clear();
                     self.preset_name.clear();
                 }
-                // 스레드 조합상자는 첫 줄 오른쪽에 맞춰 두 줄의 길이를 맞춘다.
-                // 오른쪽 정렬 블록이라 먼저 넣은 것이 가장 오른쪽에 온다.
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    egui::ComboBox::from_id_source("cores").selected_text(if self.settings.multicore { "Multi-core" } else { "Single-core" }.to_string())
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut self.settings.multicore, false, "Single-core");
-                            ui.selectable_value(&mut self.settings.multicore, true, "Multi-core");
-                        });
-                    ui.label("Threads");
-                });
+                // 스레드 조합상자는 Delete 바로 뒤에 왼쪽으로 붙인다.
+                ui.label("Threads");
+                egui::ComboBox::from_id_source("cores").selected_text(if self.settings.multicore { "Multi-core" } else { "Single-core" }.to_string())
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut self.settings.multicore, false, "Single-core");
+                        ui.selectable_value(&mut self.settings.multicore, true, "Multi-core");
+                    });
             });
-            // 두 번째 줄: 워커 수·테마·투영만 체크. 상태 글자는 오른쪽에 붉은색 계열로.
+            // 두 번째 줄: 워커 수·테마·투영만 체크는 View 폭까지, 상태 글자는 행 끝 오른쪽에.
             ui.horizontal(|ui| {
+                ui.allocate_ui(egui::vec2(row_w, 0.0), |ui| {
                 // 최대 워커 수는 멀티코어 선택과 함께 두 번째 줄에 두고, 멀티코어일 때만 활성으로 둔다.
                 ui.label("Workers");
                 ui.add_enabled_ui(self.settings.multicore, |ui| {
@@ -969,7 +971,8 @@ impl eframe::App for App {
                 if self.settings.showtooltips {
                     r.on_hover_text("Project without training: load the trained model (.lambdas) from the output directory and apply it to the projection layers.");
                 }
-                // 상태 표시는 테마와 같은 행의 오른쪽에 붉은색 계열로 둔다.
+                });
+                // 상태 표시는 행 끝 오른쪽에 붉은색 계열로 둔다.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let col = if light { egui::Color32::from_rgb(0xDC, 0x26, 0x26) } else { egui::Color32::from_rgb(0xF8, 0x71, 0x71) };
                     ui.label(egui::RichText::new(&self.status).color(col));
