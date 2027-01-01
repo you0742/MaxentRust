@@ -4,6 +4,7 @@ _finalout/
 _freshout/
 push_github.ps1
 compare_parity.ps1
+release_github.ps1
 .opencode/
 .agents/
 .draft/
