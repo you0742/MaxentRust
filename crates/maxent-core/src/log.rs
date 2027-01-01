@@ -134,9 +134,11 @@ mod tests {
         begin();
         echoln("가");
         echoln("나");
-        let g = LOG.lock().unwrap();
-        let st = g.as_ref().unwrap();
-        assert_eq!(st.lines, vec!["가".to_string(), "나".to_string()]);
+        {
+            let g = LOG.lock().unwrap();
+            let st = g.as_ref().unwrap();
+            assert_eq!(st.lines, vec!["가".to_string(), "나".to_string()]);
+        }
         end();
     }
 
@@ -145,9 +147,11 @@ mod tests {
         begin();
         echo("앞");
         echoln("뒤");
-        let g = LOG.lock().unwrap();
-        let st = g.as_ref().unwrap();
-        assert_eq!(st.lines, vec!["앞뒤".to_string()]);
+        {
+            let g = LOG.lock().unwrap();
+            let st = g.as_ref().unwrap();
+            assert_eq!(st.lines, vec!["앞뒤".to_string()]);
+        }
         end();
     }
 }

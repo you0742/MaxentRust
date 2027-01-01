@@ -213,6 +213,8 @@ struct App {
     layers: String,
     out: String,
     projection: String,
+    // 체크하면 학습을 건너뛰고 출력 폴더의 학습된 모델로 투영만 한다.
+    projection_only: bool,
     preset_name: String,
     preset_sel: String,
     linear: bool,
@@ -364,6 +366,7 @@ struct Prepared {
     samples_s: String,
     layers_s: String,
     projection_s: String,
+    projection_only: bool,
     st: Settings,
 }
 
@@ -382,6 +385,7 @@ impl App {
             layer_cat: HashSet::new(), layer_off: HashSet::new(),
             layer_scroll: 0.0, samples_scroll: 0.0,
             samples: String::new(), layers: String::new(), out: String::new(), projection: String::new(),
+            projection_only: false,
             preset_name: String::new(), preset_sel: String::new(),
             theme: 0, sys_light: system_light(), applied: None,
             theme_check: std::time::Instant::now(),
@@ -584,7 +588,7 @@ impl App {
         let projection_s = self.projection.clone();
         let species = Path::new(&self.samples).file_stem().unwrap().to_string_lossy().to_string();
         let st = self.settings.clone();
-        let prepared = Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, st };
+        let prepared = Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, projection_only: self.projection_only, st };
         // 출력 파일이 이미 있으면 자바처럼 처리한다. skipIfExists면 건너뛰고,
         // askoverwrite면 지우고 다시/덮어쓰기/취소를 고르는 dialog를 연다.
         if self.outputs_exist(&prepared.out, &prepared.species) {
@@ -604,8 +608,9 @@ impl App {
 
     /// 준비된 인자로 실행 스레드를 띄운다. delete가 참이면 기존 종 출력 파일을 지우고 시작한다.
     fn start_run(&mut self, prepared: Prepared, delete: bool) {
-        let Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, st } = prepared;
-        if delete { self.delete_species_outputs(&out, &species); }
+        let Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, projection_only, st } = prepared;
+        // 투영만 할 때는 출력 폴더의 모델 파일을 지우지 않는다.
+        if delete && !projection_only { self.delete_species_outputs(&out, &species); }
         let cancel = self.cancel.clone();
         let progress = self.progress.clone();
         let msg = self.msg.clone();
@@ -628,6 +633,39 @@ impl App {
         self.status = "Running".into();
         std::thread::spawn(move || {
             let result = std::panic::catch_unwind(|| {
+                if projection_only {
+                    // 학습을 건너뛰고 출력 폴더의 lambdas 모델로 투영만 한다.
+                    let lam_path = Path::new(&out).join(format!("{}.lambdas", species));
+                    match std::fs::read_to_string(&lam_path) {
+                        Ok(text) => {
+                            let lam = maxent_core::brt::parse_lambdas(&text);
+                            // MESS와 엔트로피가 쓸 점 값을 학습과 같은 순서(배경+추가 표본)로 뽑는다.
+                            let mut eng0 = Engine::new(names.clone(), grids.clone(), cat.clone());
+                            if st.randomseed { eng0.set_random_seed(0); }
+                            let bg = eng0.select_background(st.maximumbackground);
+                            let pts = eng0.collect_pts(&points, &bg);
+                            let mut eng = Engine::from_lambdas(names, std::sync::Arc::new(grids), cat, &lam, pts);
+                            eng.set_output_format(&st.outputformat);
+                            eng.attach_msg(msg.clone());
+                            if let Ok(mut g) = msg.lock() { *g = "Projecting the trained model".into(); }
+                            if !projection_s.is_empty() {
+                                let test = Engine::test_split(&points, st.randomtestpoints);
+                                for d in projection_s.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                                    if let Err(e) = maxent_core::output::write_projection(&eng, &out, &species, d, &points, &test) {
+                                        if let Ok(mut g) = msg.lock() { *g = e; }
+                                    }
+                                }
+                            }
+                            eng.mark_done();
+                        }
+                        Err(_) => {
+                            if let Ok(mut g) = msg.lock() {
+                                *g = format!("no trained model in the output directory ({})", lam_path.display());
+                            }
+                        }
+                    }
+                    0.0
+                } else {
                 let names_rep = names.clone();
                 let grids_rep = grids.clone();
                 let mut eng = Engine::new(names, grids, cat.clone());
@@ -705,6 +743,7 @@ impl App {
                     }
                 }
                 auc
+                }
             });
             match result {
                 Ok(auc) => {
@@ -887,6 +926,11 @@ impl eframe::App for App {
                         if ui.add_sized([w, 26.0], egui::Button::new("Analysis Cancel")).clicked() {
                             self.cancel.store(true, Ordering::Relaxed);
                         }
+                    }
+                    // 취소 버튼 왼쪽에 투영만 체크를 둔다.
+                    let r = ui.checkbox(&mut self.projection_only, "Projection only");
+                    if self.settings.showtooltips {
+                        r.on_hover_text("Project without training: load the trained model (.lambdas) from the output directory and apply it to the projection layers.");
                     }
                 });
             });

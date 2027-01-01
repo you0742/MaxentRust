@@ -99,6 +99,62 @@ impl Engine {
         }
     }
 
+    /// 이미 학습된 모델(lambdas 파일)을 복원한다. 학습 없이 투영만 할 때 쓴다.
+    /// prep_pts는 학습 격자에서 표본 위치별로 뽑은 레이어 값(변수 × 점)으로 MESS가 쓴다.
+    pub fn from_lambdas(names: Vec<String>, grids: std::sync::Arc<Vec<Grid>>, cat: HashSet<String>,
+        lam: &crate::brt::Lambdas, prep_pts: Vec<Vec<f64>>) -> Engine {
+        let mut eng = Engine::new_shared(names, grids.clone(), cat);
+        let idx = |n: &str| eng.names.iter().position(|x| x == n).unwrap_or(0);
+        let layer = |n: &str| Feature::layer_ref(n, idx(n));
+        let clamped = |n: &str| {
+            let (lo, hi) = lam.clamp_ranges.get(n).copied()
+                .unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
+            Feature::clamped(layer(n), lo, hi)
+        };
+        // lambdas의 특성 행을 학습 때와 같은 특성 체인으로 되살린다.
+        let mut feats: Vec<Feature> = vec![];
+        for p in &lam.feats {
+            // 학습된 특성들은 모두 클램프된 기저를 쓰므로 복원도 클램프 범위로 감싼다.
+            let inner = match &p.kind {
+                crate::brt::PKind::Linear(n) => clamped(n),
+                crate::brt::PKind::Square(n) => Feature::square(clamped(n)),
+                crate::brt::PKind::Polyhedral(n) => Feature::polyhedral(clamped(n)),
+                crate::brt::PKind::Product(a, b) => Feature::product(clamped(a), clamped(b)),
+                crate::brt::PKind::Binary(n, v) => Feature::binary(clamped(n), *v),
+                crate::brt::PKind::Threshold(n, v) => Feature::threshold(clamped(n), *v),
+                crate::brt::PKind::Hinge(n, mn, mx) => Feature::hinge(clamped(n), *mn, *mx),
+                crate::brt::PKind::RevHinge(n, mn, mx) => Feature::hinge(Feature::rev(clamped(n)), *mn, *mx),
+            };
+            let mut f = if p.wrapped { Feature::scaled_manual(inner, p.min, p.max) } else { inner };
+            f.lambda = p.lambda;
+            feats.push(f);
+        }
+        // 학습 밀도를 같은 점 값에서 다시 계산해 엔트로피와 누적 형식이 같은 값을 쓰게 한다.
+        let n_points = prep_pts.first().map(|v| v.len()).unwrap_or(0);
+        let mut lp = vec![0.0; n_points];
+        for i in 0..n_points {
+            let vals: Vec<f64> = (0..eng.names.len()).map(|j| prep_pts[j][i]).collect();
+            let mut s = 0.0;
+            for f in feats.iter() { if f.lambda != 0.0 { s += f.lambda * f.eval_vals(&vals); } }
+            lp[i] = s;
+        }
+        // 학습 밀도는 정규화 전 값(exp(lp-lp_norm))을 그대로 저장하고, 엔트로피는
+        // 쓸 때 density_norm으로 나눈다. 복원도 같은 방식을 쓴다.
+        let mut density = vec![0.0; n_points];
+        for i in 0..n_points {
+            density[i] = (lp[i] - lam.lp_norm).jexp();
+        }
+        eng.space = Some(Space {
+            samples: vec![], num_samples: 0, num_points: n_points,
+            features: feats, gens: vec![], density, lp,
+            lp_norm: lam.lp_norm, density_norm: lam.density_norm,
+            entropy: lam.entropy, grids, xmat: vec![], min_deviation: 0.001,
+        });
+        eng.lp_norm = lam.lp_norm;
+        eng.prep_pts = prep_pts;
+        eng
+    }
+
     /// 자바 Params.verbose 설정. 켜면 학습 진단을 maxent.log에 남긴다.
     pub fn set_verbose(&mut self, v: bool) { self.verbose = v; }
     /// 자바 theSpecies 설정. 로그의 "{종}: " 줄에 쓴다.
@@ -344,18 +400,13 @@ impl Engine {
     /// 원본 Runner.featuresWithSamples + makeFeatures + autoSetBeta + autoSetActive +
     /// FeaturedSpace + Sequential을 순서대로 수행한다.
     /// `pres`는 표본 파일의 출현점, `bg`는 select_background가 고른 배경점이다.
-    pub fn fit(&mut self, pres: &[(f64, f64)], bg: &[(f64, f64)], regmult: f64,
-        on_step: Option<&dyn Fn(usize)>) {
-        self.set_stage(1);
+    /// 출현 표본을 격자 값으로 뽑는다. 원본 Extractor.extractSample은
+    /// allowpartialdata=false일 때 하나라도 결측인 표본을 제거한다.
+    fn extract_samples(&self, pres: &[(f64, f64)]) -> Vec<Sample> {
         let n_layers = self.names.len();
-
-        // 1. 출현 표본: 원본 Extractor.extractSample은 allowpartialdata=false일 때
-        //    하나라도 결측인 표본을 제거한다. 표본값은 격자 float 값을 그대로 쓴다.
         let mut samples: Vec<Sample> = vec![];
         for (i, (x, y)) in pres.iter().enumerate() {
             let mut vals = std::collections::HashMap::new();
-            // 자바 Extractor.extractSample: 결측 수를 세고, 전부 결측이거나
-            // allowpartialdata가 거짓이면 표본을 버린다.
             let mut cntmissing = 0;
             for (vi, name) in self.names.iter().enumerate() {
                 let v = self.grids[vi].sample(*x, *y);
@@ -366,7 +417,13 @@ impl Engine {
                 samples.push(Sample { point: i, lon: *x, lat: *y, vals });
             }
         }
+        samples
+    }
 
+    /// 배경점과 추가 표본으로 학습 점 집합을 만든다. 원본 Runner.featuresWithSamples는
+    /// 난수 가중 해시로 배경에 없는 표본 조합을 찾아 배경점 뒤에 덧붙인다.
+    fn build_pts(&mut self, samples: &[Sample], bg: &[(f64, f64)]) -> Vec<Vec<f64>> {
+        let n_layers = self.names.len();
         // 2. 배경점 값(격자값)
         let nb = bg.len();
         let mut bg_vals: Vec<Vec<f64>> = vec![vec![0.0; nb]; n_layers];
@@ -375,9 +432,7 @@ impl Engine {
                 bg_vals[vi][i] = self.grids[vi].sample(*x, *y);
             }
         }
-
-        // 3. Runner.featuresWithSamples: 난수 가중 해시로 배경에 없는 표본 조합을 찾아
-        //    배경점 뒤에 덧붙인다(원본 addSamplesToBackground 기본값 true).
+        // 3. 난수 가중 해시로 배경에 없는 표본 조합을 찾아 덧붙인다.
         let rnd: Vec<f64> = (0..n_layers).map(|_| self.rng.next_double()).collect();
         let mut bg_hash: Vec<f64> = (0..nb)
             .map(|i| {
@@ -410,7 +465,7 @@ impl Engine {
                 .collect();
             if avail.is_empty() && !add_idx.is_empty() {
                 // 원본 featuresWithSamples는 해당 변수에 값이 전혀 없으면 종을 건너뛴다.
-                return;
+                return vec![];
             }
             for (k, &si) in add_idx.iter().enumerate() {
                 let v = samples[si].vals.get(&name).copied().unwrap_or(f64::NAN);
@@ -423,6 +478,25 @@ impl Engine {
                 };
             }
         }
+        pts
+    }
+
+    /// fit이 쓰는 점 집합을 학습과 같은 순서로 돌려준다. 투영만 할 때 복원에 쓴다.
+    pub fn collect_pts(&mut self, pres: &[(f64, f64)], bg: &[(f64, f64)]) -> Vec<Vec<f64>> {
+        let samples = self.extract_samples(pres);
+        self.build_pts(&samples, bg)
+    }
+
+    pub fn fit(&mut self, pres: &[(f64, f64)], bg: &[(f64, f64)], regmult: f64,
+        on_step: Option<&dyn Fn(usize)>) {
+        self.set_stage(1);
+        let n_layers = self.names.len();
+
+        // 1~3. 표본과 점 집합(배경+추가 표본).
+        let samples = self.extract_samples(pres);
+        let pts = self.build_pts(&samples, bg);
+        if pts.is_empty() { return; }
+        let n_points = pts[0].len();
 
         // 4~9. 특성 구성과 학습. 잠키프가 같은 준비 데이터를 재사용한다.
         let all: Vec<usize> = (0..n_layers).collect();
@@ -1305,4 +1379,51 @@ fn interp(xs: &[i32], ys: &[f64], xx: f64) -> f64 {
     if i == 0 { ys[0] }
     else if i == xs.len() { ys[ys.len() - 1] }
     else { ys[i - 1] + (ys[i] - ys[i - 1]) * (xx - xs[i - 1] as f64) / (xs[i] as f64 - xs[i - 1] as f64) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 학습된 모델을 lambdas 파일로 내보내고 복원하면 투영 예측이 같은지 본다.
+    #[test]
+    fn from_lambdas_matches_trained_projection() {
+        let mut names = vec![];
+        let mut grids = vec![];
+        for (li, name) in ["a", "b"].iter().enumerate() {
+            let mut g = Grid::new(0.0, 0.0, 1.0, 6, 6);
+            for r in 0..6 { for c in 0..6 { g.values[r * 6 + c] = (r + c + li) as f64 / 10.0; } }
+            names.push(name.to_string());
+            grids.push(g);
+        }
+        let mut eng = Engine::new(names.clone(), grids.clone(), HashSet::new());
+        eng.set_classes("lqph");
+        let points: Vec<(f64, f64)> = (0..8).map(|i| (i as f64 + 0.5, 0.5)).collect();
+        let bg: Vec<(f64, f64)> = (0..36).map(|i| ((i % 6) as f64 + 0.5, (i / 6) as f64 + 0.5)).collect();
+        eng.fit(&points, &bg, 1.0, None);
+        // 모델 파일을,temp 폴더에 쓰고 lambdas를 다시 읽는다.
+        let dir = std::env::temp_dir().join("maxent_from_lambdas_test");
+        std::fs::create_dir_all(&dir).ok();
+        crate::output::write_outputs(&eng, dir.to_str().unwrap(), "sp", eng.auc(),
+            &points, &bg, "lqph", 36, None);
+        let text = std::fs::read_to_string(dir.join("sp.lambdas")).unwrap();
+        let lam = crate::brt::parse_lambdas(&text);
+        // 복원에 주는 점 값은 fit과 같은 집합(배경+추가 표본)을 쓴다.
+        let mut eng0 = Engine::new(names.clone(), grids.clone(), HashSet::new());
+        eng0.set_classes("lqph");
+        let pts = eng0.collect_pts(&points, &bg);
+        let mut eng2 = Engine::from_lambdas(names, std::sync::Arc::new(grids), HashSet::new(), &lam, pts);
+        eng2.set_output_format("cloglog");
+        let mut probe = vec![];
+        for li in 0..2 {
+            let mut g = Grid::new(0.0, 0.0, 1.0, 6, 6);
+            for r in 0..6 { for c in 0..6 { g.values[r * 6 + c] = (r * 2 + c + li * 3) as f64 / 9.0; } }
+            probe.push(g);
+        }
+        let v1 = eng.project(&probe);
+        let v2 = eng2.project(&probe);
+        for i in 0..v1.len() {
+            assert!((v1[i] - v2[i]).abs() < 1e-9, "cell {i}: {} vs {}", v1[i], v2[i]);
+        }
+    }
 }

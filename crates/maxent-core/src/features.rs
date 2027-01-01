@@ -72,6 +72,19 @@ impl Feature {
         f
     }
 
+    /// 점 값 없이 이름과 레이어 인덱스만 갖는 Layer 특성. lambdas 복원 경로에서 쓴다.
+    pub fn layer_ref(name: &str, idx: usize) -> Feature {
+        let mut f = Feature::leaf(name, name, Kind::Layer, 0);
+        f.layer_idx = idx;
+        f
+    }
+    /// 저장된 min/max를 그대로 쓰는 Scaled 래퍼. 점 값이 없는 복원 경로에서 쓴다.
+    pub fn scaled_manual(f: Feature, min: f64, max: f64) -> Feature {
+        let mut g = Feature::leaf(&f.name, &f.var, Kind::Scaled, f.n);
+        g.base = Some(Box::new(f));
+        g.min = min; g.max = max;
+        g
+    }
     pub fn linear(f: Feature) -> Feature {
         let mut g = Feature::leaf(&f.name, &f.var, Kind::Linear, f.n);
         g.base = Some(Box::new(f));

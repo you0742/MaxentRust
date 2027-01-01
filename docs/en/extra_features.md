@@ -69,6 +69,16 @@ the Java Explain.
 
 The Help button opens an info window with the version and the port origin.
 
+## Projection-only runs
+
+A "Projection only" checkbox sits to the left of the cancel button on the bottom
+bar. When checked, Run skips training and projects with the `<species>.lambdas`
+coefficients file already in the output directory. The coefficients are rebuilt
+into the same feature chains as training (`Engine::from_lambdas`), so the
+predictions match the trained model, and the point set is redrawn in the
+training order (`Engine::collect_pts`) so MESS and entropy stay identical. The
+original Java program has no such option.
+
 ## Build icon
 
 The `build.rs` of maxentrust-cli and maxentrust-gui inserts `assets/icon.ico` into the

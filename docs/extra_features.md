@@ -34,6 +34,14 @@ View 버튼으로 자바 density.View를 egui에 옮긴 뷰어 창을 연다. �
 
 Help 버튼으로 버전과 원본 이식을 알리는 정보 창을 연다.
 
+## 투영만 실행
+
+하단 바의 취소 버튼 왼쪽에 "Projection only" 체크를 둔다. 켜면 Run이 학습을
+건너뛰고 출력 폴더의 `<종>.lambdas` 계수 파일로만 투영한다. 계수 파일은 학습 때와
+같은 특성 체인으로 복원해(`Engine::from_lambdas`) 학습 모델과 같은 예측을 내고,
+점 집합은 학습과 같은 순서로 다시 뽑아(`Engine::collect_pts`) MESS·엔트로피도
+같게 유지한다. 자바 원본에는 없는 기능이다.
+
 ## 빌드 아이콘
 
 maxentrust-cli·maxentrust-gui의 `build.rs`가 winres로 `assets/icon.ico`를 실행 파일 리소스에 넣는다. 아이콘은 `assets/make_icon.py`가 그리고 icon.png, icon.ico(16~256px), icon.rgba(256x256 원시 RGBA)를 함께 저장한다. GUI는 컴파일 때 넣은 icon.rgba를 eframe 뷰포트의 창 아이콘으로 넘겨 제목줄과 작업표시줄 아이콘도 같은 그림을 쓴다.

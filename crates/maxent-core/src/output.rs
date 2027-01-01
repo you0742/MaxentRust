@@ -217,9 +217,12 @@ fn sweep_points(eng: &Engine, pres: &[(f64, f64)], bg_weights: &[f64], test: &[(
     };
     let n = bw.len();
     let mut trainvals: Vec<f64> = pres.iter().map(|(x, y)| eng.density_at(*x, *y)).collect();
+    // 비유한값은 스윕 비교에서 무한 루프를 만든다(동률이 아니면 전진이 멈춘다). 실제 자료에는 없다.
+    trainvals.retain(|v| v.is_finite());
     trainvals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let m = trainvals.len();
     let mut testvals: Vec<f64> = test.iter().map(|(x, y)| eng.density_at(*x, *y)).collect();
+    testvals.retain(|v| v.is_finite());
     testvals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let mut all: Vec<(f64, usize)> = bw.iter().map(|w| (*w, 0usize))
         .chain(trainvals.iter().map(|w| (*w, 1usize))).collect();
@@ -1655,7 +1658,9 @@ pub(crate) fn grid_png_pts(path: &Path, g: &Grid, lo: f64, hi: f64,
     draw_pts(test, &mut rgb, (138, 43, 226));
     // 자바형 세로 색바: 오른쪽 끝 얇은 띠와 14개 눈금 라벨.
     let sx0 = w.saturating_sub(40); let sx1 = w.saturating_sub(28);
-    let top = (h as f64 * 0.58) as usize; let bot = h.saturating_sub(11);
+    // 작은 격자에서 top이 bot보다 커지지 않게 자른다(언더플로 방지).
+    let top = ((h as f64 * 0.58) as usize).min(h.saturating_sub(1));
+    let bot = h.saturating_sub(11).max(top);
     let labels = ["1", "0.92", "0.85", "0.77", "0.69", "0.62", "0.54", "0.46", "0.38", "0.31", "0.23", "0.15", "0.08", "0"];
     let nrows = bot.saturating_sub(top).max(1);
     for y in top..=bot {
