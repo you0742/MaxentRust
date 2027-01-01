@@ -634,25 +634,9 @@ impl App {
         self.status = "Running".into();
         std::thread::spawn(move || {
             let result = std::panic::catch_unwind(|| {
-                if projection_only {
-                    // 학습을 건너뛰고 출력 폴더의 lambdas 모델로 투영만 한다.
-                    // 반복 분석은 기준 모델 파일을 쓰지 않으므로 없으면 번호가 가장
-                    // 작은 반복 모델로 되돌린다.
-                    let lam_path = {
-                        let base = Path::new(&out).join(format!("{}.lambdas", species));
-                        if base.exists() { base } else {
-                            let mut cands: Vec<_> = std::fs::read_dir(&out).ok()
-                                .into_iter().flatten().filter_map(|e| e.ok())
-                                .map(|e| e.path())
-                                .filter(|p| p.extension().map(|x| x == "lambdas").unwrap_or(false))
-                                .filter(|p| p.file_stem()
-                                    .map(|s| s.to_string_lossy().starts_with(&format!("{}_", species)))
-                                    .unwrap_or(false))
-                                .collect();
-                            cands.sort();
-                            cands.first().cloned().unwrap_or(base)
-                        }
-                    };
+                let lam_path = Path::new(&out).join(format!("{}.lambdas", species));
+                // 투영만은 기준 모델 파일이 있을 때만 건너뛴다. 없으면 다시 학습한다.
+                if projection_only && lam_path.exists() {
                     match std::fs::read_to_string(&lam_path) {
                         Ok(text) => {
                             let lam = maxent_core::brt::parse_lambdas(&text);
