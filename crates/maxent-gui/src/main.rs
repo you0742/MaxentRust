@@ -1088,7 +1088,10 @@ impl eframe::App for App {
                     ui.visuals_mut().override_text_color = Some(egui::Color32::from_rgb(0x20, 0x20, 0x20));
                 }
                 // 줄 수는 워커 수와 반복 수 중 작은 값: 놀고 있는 워커 줄을 남기지 않는다.
-                let rows = self.progress_rows().min(self.settings.replicates.max(1));
+                // 투영은 한 스레드가 폴더별로 도는 중이라 줄을 하나로 보여 준다.
+                let detail0 = self.msg.lock().map(|g| g.clone()).unwrap_or_default();
+                let rows = if detail0.starts_with("Projecting") { 1 }
+                    else { self.progress_rows().min(self.settings.replicates.max(1)) };
                 let slots = self.slots.lock().unwrap().clone();
                 let max = self.settings.maximumiterations.max(1);
                 let v = self.progress.load(Ordering::Relaxed);
