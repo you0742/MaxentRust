@@ -913,10 +913,11 @@ impl eframe::App for App {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 ui.label("Preset");
                 // 저장된 프리셋이 먼저 오고, 신규 이름 칸과 저장이 뒤에 온다.
-                // 남는 폭은 항목마다 조금씩 싣고, 마지막 조합상자가 남은 폭을
-                // 전부 가져가 줄 끝이 View와 같은 지점에 맞는다.
+                // 프리셋 칸은 좁게 잡고, 남는 폭은 뒤 항목에 조금씩 싣는다.
+                // 워커 조합상자가 마지막이라 남은 폭을 전부 가져가 줄 끝이
+                // View와 같은 지점에 맞는다.
                 let presets = list_presets();
-                let w_combo = (ui.available_width() - 150.0 - 52.0 - 60.0 - 54.0 - 120.0 - 40.0).max(90.0);
+                let w_combo = (ui.available_width() - 110.0 - 52.0 - 60.0 - 54.0 - 120.0 - 52.0 - 120.0 - 56.0).max(80.0);
                 egui::ComboBox::from_id_source("preset").width(w_combo)
                     .selected_text(if self.preset_sel.is_empty() { "Select".to_string() } else { self.preset_sel.clone() })
                     .show_ui(ui, |ui| {
@@ -927,9 +928,9 @@ impl eframe::App for App {
                             }
                         }
                     });
-                let w_edit = (ui.available_width() - 52.0 - 60.0 - 54.0 - 120.0 - 32.0).max(100.0);
+                let w_edit = (ui.available_width() - 52.0 - 60.0 - 54.0 - 120.0 - 52.0 - 120.0 - 48.0).max(90.0);
                 ui.add_sized([w_edit, 22.0], egui::TextEdit::singleline(&mut self.preset_name).hint_text("New preset name"));
-                let w_save = (ui.available_width() - 60.0 - 54.0 - 120.0 - 24.0).max(40.0);
+                let w_save = (ui.available_width() - 60.0 - 54.0 - 120.0 - 52.0 - 120.0 - 40.0).max(40.0);
                 if ui.add_sized([w_save, 26.0], egui::Button::new("Save")).clicked() {
                     // 이름 칸이 비어 있으면 현재 선택된 프리셋에 저장한다.
                     let name = if self.preset_name.trim().is_empty() { self.preset_sel.clone() } else { self.preset_name.trim().to_string() };
@@ -939,7 +940,7 @@ impl eframe::App for App {
                     }
                 }
                 // 선택된 프리셋을 삭제한다. 선택이 없으면 버튼이 비활성이다.
-                let w_del = (ui.available_width() - 54.0 - 120.0 - 16.0).max(48.0);
+                let w_del = (ui.available_width() - 54.0 - 120.0 - 52.0 - 120.0 - 32.0).max(48.0);
                 if ui.add_enabled(!self.preset_sel.is_empty(), |ui: &mut egui::Ui| ui.add_sized([w_del, 26.0], egui::Button::new("Delete"))).clicked() {
                     std::fs::remove_file(format!("presets/{}.ini", self.preset_sel)).ok();
                     self.preset_sel.clear();
@@ -947,22 +948,17 @@ impl eframe::App for App {
                 }
                 // 스레드 조합상자는 Delete 바로 뒤에 왼쪽으로 붙인다.
                 ui.label("Threads");
-                egui::ComboBox::from_id_source("cores").width(ui.available_width())
+                let w_cores = (ui.available_width() - 52.0 - 120.0 - 24.0).max(80.0);
+                egui::ComboBox::from_id_source("cores").width(w_cores)
                     .selected_text(if self.settings.multicore { "Multi-core" } else { "Single-core" }.to_string())
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut self.settings.multicore, false, "Single-core");
                         ui.selectable_value(&mut self.settings.multicore, true, "Multi-core");
                     });
-            });
-            // 두 번째 줄: 워커 수·테마·투영만 체크는 View 폭까지, 상태 글자는 행 끝 오른쪽에.
-            ui.horizontal(|ui| {
-                ui.allocate_ui(egui::vec2(row_w, 0.0), |ui| {
-                    ui.spacing_mut().item_spacing.x = 8.0;
-                // 최대 워커 수는 멀티코어 선택과 함께 두 번째 줄에 두고, 멀티코어일 때만 활성으로 둔다.
+                // 최대 워커 수는 윗줄 끝에 두고, 멀티코어일 때만 활성으로 둔다.
                 ui.label("Workers");
-                let w_workers = (ui.available_width() - 46.0 - 120.0 - 110.0 - 24.0).max(80.0);
                 ui.add_enabled_ui(self.settings.multicore, |ui| {
-                    let r = egui::ComboBox::from_id_source("workers").width(w_workers)
+                    let r = egui::ComboBox::from_id_source("workers").width(ui.available_width())
                         .selected_text(if self.settings.threads == 0 { "Auto".to_string() } else { format!("{}", self.settings.threads) })
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut self.settings.threads, 0, "Auto");
@@ -972,23 +968,22 @@ impl eframe::App for App {
                         r.response.on_hover_text("Maximum workers. Auto is the smaller of physical cores-2, one per 4GB of available memory, and 6; picking a number caps it there.");
                     }
                 });
-                // 테마 선택은 워커 수 다음에 둔다.
+            });
+            // 두 번째 줄: 테마와 투영만 체크만 남기고, 상태 글자는 행 끝 오른쪽에.
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
                 ui.label("Theme");
-                let w_theme = (ui.available_width() - 110.0 - 8.0).max(80.0);
-                egui::ComboBox::from_id_source("theme").width(w_theme)
-                    .selected_text(["Auto", "Light", "Dark"][self.theme].to_string())
+                egui::ComboBox::from_id_source("theme").selected_text(["Auto", "Light", "Dark"][self.theme].to_string())
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut self.theme, 0, "Auto");
                         ui.selectable_value(&mut self.theme, 1, "Light");
                         ui.selectable_value(&mut self.theme, 2, "Dark");
                     });
-                // 투영만 체크는 테마 행의 Auto 바로 뒤에 둔다. 하단 바에서는
-                // 취소 버튼과 겹쳐 레이아웃이 어색했기 때문이다.
+                // 투영만 체크는 테마 Auto 바로 뒤에 둔다.
                 let r = ui.checkbox(&mut self.projection_only, "Projection only");
                 if self.settings.showtooltips {
                     r.on_hover_text("Project without training: load the trained model (.lambdas) from the output directory and apply it to the projection layers.");
                 }
-                });
                 // 상태 표시는 행 끝 오른쪽에 붉은색 계열로 둔다.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let col = if light { egui::Color32::from_rgb(0xDC, 0x26, 0x26) } else { egui::Color32::from_rgb(0xF8, 0x71, 0x71) };
