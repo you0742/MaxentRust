@@ -106,6 +106,8 @@ Pick the samples, layers, output, and projection paths, choose features
   the relative path starts at the selected folder's name, so the output mirrors
   the whole subtree under that name. One worker (up to four) takes each folder
   and projects in parallel; interrupted runs skip already-merged folders.
+  Summary files are named `<species>_<folder>_avg.asc` and per-replicate
+  projections write no HTML. Browse replaces the path instead of accumulating.
 - Auto features are deactivated, unlike the original.
 
 ## Consistency

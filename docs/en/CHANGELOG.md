@@ -21,8 +21,16 @@
   line shows the count.
 - When the base lambdas file is missing, projection-only projects every
   replicate model (_0~_N) and combines them into summary grids
-  (avg, stddev, min, max, median) with PNGs, using the same computation and
-  file names as the training replicate summary.
+  (avg, stddev, min, max, median) with PNGs. The computation matches the
+  training replicate summary; file names carry the folder name, like
+  `<species>_<folder>_avg.asc`. Per-replicate projections write no HTML page.
+- Parallel projection: one worker (up to four) takes each folder through a
+  folder-level queue; interrupted runs skip already-merged folders.
+- Projection progress: a single progress bar during projection, with the
+  completed/total folder count and the current folder name in the text; the red
+  status line shows the projection message too.
+- Browse replaces the projection path with the chosen folder instead of
+  accumulating.
 - Bottom bar layout: the two menu rows sit in a boxed frame. The first row
   (Preset, Threads, Workers) reaches the View button width; the second row
   holds Theme and the projection-only checkbox with the status text at the
