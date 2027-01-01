@@ -42,7 +42,10 @@ follows.
 | Summary grid PNG | replicate analysis | probability range 0-1, color ramp same as Java |
 | Response curve band | replicate analysis | blue fill plus red mean line, same overlap order as Java |
 | Jackknife order | replicate analysis | trained right after each replicate, summary is the mean |
-| 25 auxiliary tools | each Java tool | exact match or 5e-05 |
+| 27 auxiliary tools | each Java tool | exact match or 5e-05 |
+| maxent.log | `_jarout4` | 3662 lines, structure and text match excluding time and memory lines |
+| HTML | `_jarout4` | section order, wording, and table structure match; only date, paths, and feature order differ |
+| Three plots | `_jarout4` | dimensions, layout, colors, and series match; font is a bitmap approximation |
 
 The remaining Cumulative difference of 0.003 comes from Java interpolating over about
 390 threshold rows while Rust interpolates by point density, an index-set difference.
