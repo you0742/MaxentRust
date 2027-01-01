@@ -1,1 +1,4 @@
 ﻿target/
+out*/
+_finalout/
+_freshout/
