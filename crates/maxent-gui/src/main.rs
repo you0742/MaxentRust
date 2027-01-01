@@ -742,11 +742,11 @@ impl App {
                             }
                         } else {
                             let test = Engine::test_split(&points, st.randomtestpoints);
-                            // 투영도 반복·폴더 수로 전체 일을 세고 끝날 때마다 진행을 올린다.
-                            let total_work = (idxs.len() * proj_sel.len()).max(1);
+                            // 막대의 진행율은 투영 완료 폴더 수 / 전체 폴더 수로 올린다.
+                            let total_folders = proj_sel.len().max(1) as f64;
                             let max_it = st.maximumiterations.max(1) as f64;
                             let next = Arc::new(AtomicUsize::new(0));
-                            let completed = Arc::new(AtomicUsize::new(0));
+                            let folders_done = Arc::new(AtomicUsize::new(0));
                             // 폴더 하나를 워커 하나가 맡는다. 워커는 최대 네 개까지
                             // 배정하고, 폴더가 부족하면 그 수만큼만 띄운다. 중간에
                             // 끊기면 이미 합쳐진 폴더는 건너뛰어 이어서 한다.
@@ -775,11 +775,11 @@ impl App {
                                             if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &format!("{species}_{i}"), d, &points, &test) {
                                                 if let Ok(mut g) = msg.lock() { *g = e; }
                                             }
-                                            let c = completed.fetch_add(1, Ordering::Relaxed) + 1;
-                                            progress.store(((c as f64 / total_work as f64) * max_it) as usize, Ordering::Relaxed);
                                             eng.mark_done();
                                         }
                                         maxent_core::output::write_projection_summary(&out_sub, &species);
+                                        let c = folders_done.fetch_add(1, Ordering::Relaxed) + 1;
+                                        progress.store(((c as f64 / total_folders as f64) * max_it) as usize, Ordering::Relaxed);
                                     });
                                 }
                             });
