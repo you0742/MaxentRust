@@ -930,14 +930,20 @@ impl eframe::App for App {
                     self.preset_sel.clear();
                     self.preset_name.clear();
                 }
-                // 멀티코어 선택은 프리셋 다음, 테마 앞에 둔다.
-                ui.label("Threads");
-                egui::ComboBox::from_id_source("cores").selected_text(if self.settings.multicore { "Multi-core" } else { "Single-core" }.to_string())
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.settings.multicore, false, "Single-core");
-                        ui.selectable_value(&mut self.settings.multicore, true, "Multi-core");
-                    });
-                // 최대 워커 수는 멀티코어 선택 옆에 두고, 멀티코어일 때만 활성으로 둔다.
+                // 스레드 조합상자는 첫 줄 오른쪽에 맞춰 두 줄의 길이를 맞춘다.
+                // 오른쪽 정렬 블록이라 먼저 넣은 것이 가장 오른쪽에 온다.
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    egui::ComboBox::from_id_source("cores").selected_text(if self.settings.multicore { "Multi-core" } else { "Single-core" }.to_string())
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.settings.multicore, false, "Single-core");
+                            ui.selectable_value(&mut self.settings.multicore, true, "Multi-core");
+                        });
+                    ui.label("Threads");
+                });
+            });
+            // 두 번째 줄: 워커 수·테마·투영만 체크. 상태 글자는 오른쪽에 붉은색 계열로.
+            ui.horizontal(|ui| {
+                // 최대 워커 수는 멀티코어 선택과 함께 두 번째 줄에 두고, 멀티코어일 때만 활성으로 둔다.
                 ui.label("Workers");
                 ui.add_enabled_ui(self.settings.multicore, |ui| {
                     let r = egui::ComboBox::from_id_source("workers").selected_text(if self.settings.threads == 0 { "Auto".to_string() } else { format!("{}", self.settings.threads) })
@@ -949,7 +955,7 @@ impl eframe::App for App {
                         r.response.on_hover_text("Maximum workers. Auto is the smaller of physical cores-2, one per 4GB of available memory, and 6; picking a number caps it there.");
                     }
                 });
-                // 테마 선택은 프리셋 다음에 둔다.
+                // 테마 선택은 워커 수 다음에 둔다.
                 ui.label("Theme");
                 egui::ComboBox::from_id_source("theme").selected_text(["Auto", "Light", "Dark"][self.theme].to_string())
                     .show_ui(ui, |ui| {
@@ -1507,9 +1513,10 @@ impl eframe::App for App {
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
-                    ui.set_width(560.0);
+                    // 긴 경로가 여러 줄로 접히지 않도록 폭과 높이를 넉넉히 잡는다.
+                    ui.set_width(760.0);
                     ui.label("Choose the projection folders to run. The subfolders of the selected roots are listed.");
-                    egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().max_height(430.0).show(ui, |ui| {
                         for i in 0..self.proj_choices.len() {
                             let label = self.proj_choices[i].0.clone();
                             ui.checkbox(&mut self.proj_choices[i].2, label);
