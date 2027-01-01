@@ -905,6 +905,9 @@ impl eframe::App for App {
             let bw = (ui.available_width() - 16.0 - 48.0) / 5.0;
             let row_w = bw * 4.0 + 36.0;
             // 프리셋: 종·레이어·출력폴더·환경설정을 이름으로 저장하고 불러온다.
+            // 두 줄은 세로 간격을 좁게 붙인다.
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
             ui.horizontal(|ui| {
                 ui.set_width(row_w);
                 ui.spacing_mut().item_spacing.x = 8.0;
@@ -991,6 +994,7 @@ impl eframe::App for App {
                     let col = if light { egui::Color32::from_rgb(0xDC, 0x26, 0x26) } else { egui::Color32::from_rgb(0xF8, 0x71, 0x71) };
                     ui.label(egui::RichText::new(&self.status).color(col));
                 });
+            });
             });
             // 네 버튼과 취소 버튼을 등폭 분할(자바 SOUTH). 버튼 사이 간격 12px를 폭에 미리 뺀다.
             let w = (ui.available_width() - 16.0 - 48.0) / 5.0;
