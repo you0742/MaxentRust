@@ -715,6 +715,8 @@ impl App {
                                     }
                                 }
                             }
+                            // 투영은 반복 학습이 없으므로 끝날 때 막대를 100%로 채운다.
+                            progress.store(st.maximumiterations.max(1) as usize, Ordering::Relaxed);
                             eng.mark_done();
                         }
                         Err(_) => {
@@ -740,6 +742,10 @@ impl App {
                             }
                         } else {
                             let test = Engine::test_split(&points, st.randomtestpoints);
+                            // 투영도 반복·폴더 수로 전체 일을 세고 끝날 때마다 진행을 올린다.
+                            let total_work = (idxs.len() * proj_sel.len()).max(1);
+                            let max_it = st.maximumiterations.max(1) as f64;
+                            let mut completed = 0usize;
                             for i in &idxs {
                                 let lp = Path::new(&out).join(format!("{}_{i}.lambdas", species));
                                 let text = std::fs::read_to_string(&lp).unwrap_or_default();
@@ -760,6 +766,8 @@ impl App {
                                         if let Ok(mut g) = msg.lock() { *g = e; }
                                     }
                                 }
+                                completed += proj_sel.len();
+                                progress.store(((completed as f64 / total_work as f64) * max_it) as usize, Ordering::Relaxed);
                                 eng.mark_done();
                             }
                             for (d, rel) in &proj_sel {
