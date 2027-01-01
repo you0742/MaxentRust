@@ -1383,8 +1383,9 @@ impl eframe::App for App {
                                 // 선택한 폴더를 쉼표로 이어 붙여 여러 시나리오를 한 칸에 모은다.
                                 if let Some(p) = rfd::FileDialog::new().pick_folder() {
                                     let s = p.to_string_lossy().into_owned();
-                                    if self.projection.trim().is_empty() { self.projection = s; }
-                                    else { self.projection.push(','); self.projection.push_str(&s); }
+                                    // Browse는 누적하지 않고 선택한 폴더로 교체한다.
+                                    // 쉼표 목록은 직접 입력할 때만 쓴다.
+                                    self.projection = s;
                                 }
                             }
                             let r = ui.add_sized([200.0, 22.0], egui::TextEdit::singleline(&mut self.projection));
