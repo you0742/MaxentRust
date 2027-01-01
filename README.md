@@ -1,4 +1,4 @@
-# maxent-rust
+# MaxentRust v1.0.0
 
 원본 Java MaxEnt 3.4.4를 독립 Windows 네이티브 Rust 프로그램으로 이식한 워크스페이스다.
 
