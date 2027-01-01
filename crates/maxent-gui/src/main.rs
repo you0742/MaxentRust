@@ -1584,13 +1584,16 @@ impl eframe::App for App {
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
                     // 긴 경로가 여러 줄로 접히지 않도록 폭과 높이를 넉넉히 잡는다.
+                    // 스크롤 영역을 폭이 고정된 사각형에 넣어 스크롤바를 오른쪽 끝에 붙인다.
                     ui.set_width(760.0);
                     ui.label("Choose the projection folders to run. The subfolders of the selected roots are listed.");
-                    egui::ScrollArea::vertical().max_height(430.0).show(ui, |ui| {
-                        for i in 0..self.proj_choices.len() {
-                            let label = self.proj_choices[i].0.clone();
-                            ui.checkbox(&mut self.proj_choices[i].2, label);
-                        }
+                    ui.allocate_ui(egui::vec2(736.0, 430.0), |ui| {
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            for i in 0..self.proj_choices.len() {
+                                let label = self.proj_choices[i].0.clone();
+                                ui.checkbox(&mut self.proj_choices[i].2, label);
+                            }
+                        });
                     });
                     ui.horizontal(|ui| {
                         ui.spacing_mut().button_padding = egui::vec2(16.0, 8.0);
