@@ -273,7 +273,7 @@ fn main() {
         let test = Engine::test_split(&points, randomtestpoints);
         // 자바처럼 쉼표로 연결한 여러 폴더를 한 번의 학습으로 모두 투영한다.
         for d in projdir.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            if let Err(e) = maxent_core::output::write_projection(&eng, &out, &species, d, &points, &test) {
+            if let Err(e) = maxent_core::output::write_projection(&eng, &out, &species, d, &points, &test, true) {
                 eprintln!("projection: {e}");
             }
         }

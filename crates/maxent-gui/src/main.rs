@@ -710,7 +710,7 @@ impl App {
                                     let out_sub = if rel.is_empty() { out.clone() }
                                         else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
                                     std::fs::create_dir_all(&out_sub).ok();
-                                    if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &species, d, &points, &test) {
+                                    if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &species, d, &points, &test, true) {
                                         if let Ok(mut g) = msg.lock() { *g = e; }
                                     }
                                 }
@@ -775,7 +775,8 @@ impl App {
                                             // 문구에 완료 폴더/전체 폴더 수를 함께 실어
                                             // 백분율 대신 개수로 진행을 보여 준다.
                                             if let Ok(mut g) = msg.lock() { *g = format!("Projecting replicate {i} of {rel} [{}/{}]", folders_done.load(Ordering::Relaxed), proj_sel.len()); }
-                                            if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &format!("{species}_{i}"), d, &points, &test) {
+                                            // 반복별 투영은 HTML 페이지를 남기지 않는다.
+                                            if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &format!("{species}_{i}"), d, &points, &test, false) {
                                                 if let Ok(mut g) = msg.lock() { *g = e; }
                                             }
                                             eng.mark_done();
@@ -864,7 +865,7 @@ impl App {
                             else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
                         std::fs::create_dir_all(&out_sub).ok();
                         // 투영이 실패하면 침묵하지 않고 진행 문구에 남긴다.
-                        if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &species, d, &points, &test) {
+                        if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &species, d, &points, &test, true) {
                             if let Ok(mut g) = msg.lock() { *g = e; }
                         }
                     }

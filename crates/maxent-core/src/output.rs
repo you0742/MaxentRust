@@ -1514,7 +1514,7 @@ pub(crate) fn png_write(path: &Path, w: usize, h: usize, rgb: &[u8]) {
 /// 예측·클램핑·신규성(MESS)·한계 변수 격자 asc와 점 겹침 그림, HTML 섹션을 쓴다.
 /// 학습 데이터는 격자에 다시 넣지 않고 그림의 흰점으로만 겹친다.
 pub fn write_projection(eng: &Engine, out_dir: &str, species: &str, projdir: &str,
-    pres: &[(f64, f64)], test: &[(f64, f64)]) -> Result<(), String> {
+    pres: &[(f64, f64)], test: &[(f64, f64)], html: bool) -> Result<(), String> {
     let names = eng.layer_names().to_vec();
     let mut pnames: Vec<String> = vec![];
     let mut pgrids: Vec<Grid> = vec![];
@@ -1578,17 +1578,20 @@ pub fn write_projection(eng: &Engine, out_dir: &str, species: &str, projdir: &st
     section.push_str(&format!("<br><a href = \"{}\"> <img src=\"{}\"{}></a><br>", png_main, png_main, restrict));
     section.push_str(&format!("The following picture shows where the prediction is most affected by variables being outside their training range, while projecting the Maxent model onto the environmental variables in {}.  The values shown in the picture give the absolute difference in predictions when using vs not using clamping.  (Clamping means that environmental variables and features are restricted to the range of values encountered during training.)  Warmer colors show areas where the treatment of variable values outside their training ranges is likely to have a large effect on predicted suitability.", dir_abs));
     section.push_str(&format!("<br><a href = \"{}\"> <img src=\"{}\"{}></a><br>", png_clamp, png_clamp, restrict));
-    let html_path = Path::new(out_dir).join(format!("{}.html", species));
-    let mut html = fs::read_to_string(&html_path).unwrap_or_else(|_| {
-        format!("<title>Maxent model for {}</title>\n<CENTER><H1>Maxent model for {}</H1></CENTER>\n", species, species)
-    });
-    // 자바는 "Pictures of the model" 섹션 뒤에 투영 그림을 붙이므로 반응곡선 앞에 삽입한다.
-    let marker = "<br><HR><H2>Response curves</H2>";
-    match html.find(marker) {
-        Some(pos) => html.insert_str(pos, &section),
-        None => html.push_str(&section),
+    // 반복별 투영처럼 HTML이 필요 없는 호출은 페이지 쓰기를 건너뛴다.
+    if html {
+        let html_path = Path::new(out_dir).join(format!("{}.html", species));
+        let mut html = fs::read_to_string(&html_path).unwrap_or_else(|_| {
+            format!("<title>Maxent model for {}</title>\n<CENTER><H1>Maxent model for {}</H1></CENTER>\n", species, species)
+        });
+        // 자바는 "Pictures of the model" 섹션 뒤에 투영 그림을 붙이므로 반응곡선 앞에 삽입한다.
+        let marker = "<br><HR><H2>Response curves</H2>";
+        match html.find(marker) {
+            Some(pos) => html.insert_str(pos, &section),
+            None => html.push_str(&section),
+        }
+        crate::textio::write_crlf(&html_path, &html).ok();
     }
-    crate::textio::write_crlf(&html_path, &html).ok();
     Ok(())
 }
 
