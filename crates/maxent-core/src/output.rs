@@ -1595,22 +1595,23 @@ pub fn write_projection(eng: &Engine, out_dir: &str, species: &str, projdir: &st
 /// 투영 반복 요약: 반복별 투영 격자(<종>_i.asc)를 디스크에서 읽어 avg·stddev·min·max·median
 /// 격자와 PNG를 쓴다. 계산과 파일 이름은 학습 반복 요약과 같다.
 pub fn write_projection_summary(out_dir: &str, species: &str) {
-    let mut idxs: Vec<usize> = std::fs::read_dir(out_dir).ok()
+    // 투영 파일은 <종>_<반복>_<폴더이름>.asc 접미사가 붙을 수 있으므로 숫자 부분만
+    // 반복 번호로 읽고 경로는 그대로 모아 둔다.
+    let mut files: Vec<(usize, std::path::PathBuf)> = std::fs::read_dir(out_dir).ok()
         .into_iter().flatten().filter_map(|e| e.ok()).map(|e| e.path())
         .filter(|p| p.extension().map(|x| x == "asc").unwrap_or(false))
         .filter_map(|p| {
             let stem = p.file_stem()?.to_string_lossy().to_string();
             let rest = stem.strip_prefix(&format!("{species}_"))?;
-            rest.parse::<usize>().ok()
+            let n = rest.split('_').next()?.parse::<usize>().ok()?;
+            Some((n, p))
         }).collect();
-    idxs.sort();
-    if idxs.is_empty() { return; }
-    let first = Path::new(out_dir).join(format!("{}_{}.asc", species, idxs[0]));
-    let src = match Grid::read_grid(&first.to_string_lossy(), -9999.0) { Ok(g) => g, Err(_) => return };
+    files.sort_by_key(|(n, _)| *n);
+    if files.is_empty() { return; }
+    let src = match Grid::read_grid(&files[0].1.to_string_lossy(), -9999.0) { Ok(g) => g, Err(_) => return };
     let ncell = src.cols * src.rows;
     let mut all: Vec<Vec<f64>> = vec![];
-    for i in &idxs {
-        let p = Path::new(out_dir).join(format!("{}_{}.asc", species, i));
+    for (_, p) in &files {
         if let Ok(g) = Grid::read_grid(&p.to_string_lossy(), -9999.0) { all.push(g.values); }
     }
     if all.is_empty() { return; }
