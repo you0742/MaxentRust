@@ -91,6 +91,11 @@ Pick the samples, layers, output, and projection paths, choose features
   If the base model is missing, it trains again.
 - If output files already exist, a confirmation dialog asks to delete and rerun,
   overwrite, or cancel. "Skip if output exists" skips the species.
+- Projection folder choice: picking a folder with Browse expands it into the leaf
+  subfolders that directly contain .asc files and opens a checkbox dialog (all
+  checked by default). Projection results are written into subfolders under the
+  output directory that mirror the selected root's structure. A single folder is
+  projected as-is; a parent folder mirrors its whole subtree.
 - Auto features are deactivated, unlike the original.
 
 ## Consistency

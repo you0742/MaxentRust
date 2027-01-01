@@ -81,6 +81,18 @@ predictions match the trained model, and the point set is redrawn in the
 training order (`Engine::collect_pts`) so MESS and entropy stay identical. The
 original Java program has no such option.
 
+## Projection folder choice
+
+Picking a folder with the projection Browse expands it into the leaf subfolders
+that directly contain .asc files and opens a checkbox dialog (all checked by
+default; uncheck what to exclude). Projection results are written into
+subfolders under the output directory that mirror the selected root's structure.
+A single folder has an empty relative path and is written as-is; a parent folder
+mirrors its whole subtree. When more than 100 leaves are found, the status line
+shows the count so over-projection is visible. The expansion rule is
+`expand_projection`, covered by a unit test against the real data folders. The
+original Java program has no such option.
+
 ## Build icon
 
 The `build.rs` of maxentrust-cli and maxentrust-gui inserts `assets/icon.ico` into the

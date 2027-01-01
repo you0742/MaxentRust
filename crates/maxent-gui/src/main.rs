@@ -232,6 +232,9 @@ struct App {
     ended: bool,
     // "Ask before overwriting" 확인 dialog. 열려 있는 동안 준비된 실행 인자를 보관한다.
     ask_prompt: bool,
+    // 투영 폴더 선택 dialog. (경로, 루트 기준 상대 경로, 체크) 목록을 보관한다.
+    ask_proj: bool,
+    proj_choices: Vec<(String, String, bool)>,
     prepared: Option<Prepared>,
     // 잭나이프 라벨의 총 횟수를 계산할 변수 수. 실행 시작 때 갱신한다.
     names_count: usize,
@@ -367,7 +370,35 @@ struct Prepared {
     layers_s: String,
     projection_s: String,
     projection_only: bool,
+    // 체크에서 통과한 투영 폴더와 출력 하위 경로(루트 기준 상대 경로).
+    proj_sel: Vec<(String, String)>,
     st: Settings,
+}
+
+/// 투영 루트를 .asc를 직접 담은 리프 폴더로 넓힌다. 반환은 (경로, 루트 기준 상대 경로).
+/// 루트가 바로 .asc를 담으면 상대 경로가 빈 문자열인 리프 하나다.
+fn expand_projection(root: &str) -> Vec<(String, String)> {
+    let has_asc = |d: &std::path::Path| std::fs::read_dir(d).ok()
+        .into_iter().flatten().filter_map(|e| e.ok())
+        .any(|e| e.path().extension().map(|x| x == "asc").unwrap_or(false));
+    let rootp = std::path::Path::new(root);
+    if has_asc(rootp) { return vec![(root.to_string(), String::new())]; }
+    fn walk(dir: &std::path::Path, rel: &std::path::Path, out: &mut Vec<(String, String)>) {
+        let mut dirs: Vec<std::path::PathBuf> = std::fs::read_dir(dir).ok()
+            .into_iter().flatten().filter_map(|e| e.ok()).map(|e| e.path())
+            .filter(|p| p.is_dir()).collect();
+        dirs.sort();
+        for d in dirs {
+            let rel2 = rel.join(d.file_name().unwrap_or_default());
+            let has = std::fs::read_dir(&d).ok().into_iter().flatten().filter_map(|e| e.ok())
+                .any(|e| e.path().extension().map(|x| x == "asc").unwrap_or(false));
+            if has { out.push((d.to_string_lossy().into_owned(), rel2.to_string_lossy().into_owned())); }
+            walk(&d, &rel2, out);
+        }
+    }
+    let mut out = vec![];
+    walk(rootp, std::path::Path::new(""), &mut out);
+    out
 }
 
 impl App {
@@ -376,7 +407,8 @@ impl App {
             linear: true, quadratic: true, product: true, threshold: false, hinge: true,
             settings: Settings::default(), pending: Settings::default(),
             show_settings: false, show_help: false, tab: 0, running: false, ended: false,
-            ask_prompt: false, prepared: None, names_count: 0,
+            ask_prompt: false, ask_proj: false, proj_choices: vec![],
+            prepared: None, names_count: 0,
             status: "Ready".into(),
             cancel: Arc::new(AtomicBool::new(false)), progress: Arc::new(AtomicUsize::new(0)),
             slots: Arc::new(std::sync::Mutex::new(Arc::new(vec![]))),
@@ -588,10 +620,29 @@ impl App {
         let projection_s = self.projection.clone();
         let species = Path::new(&self.samples).file_stem().unwrap().to_string_lossy().to_string();
         let st = self.settings.clone();
-        let prepared = Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, projection_only: self.projection_only, st };
-        // 출력 파일이 이미 있으면 자바처럼 처리한다. skipIfExists면 건너뛰고,
-        // askoverwrite면 지우고 다시/덮어쓰기/취소를 고르는 dialog를 연다.
-        // 투영만 할 때는 모델 파일을 지우지 않으므로 확인할 것이 없다.
+        let prepared = Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, projection_only: self.projection_only, proj_sel: vec![], st };
+        // 투영 루트를 리프 폴더로 넓혀 체크 dialog를 연다. 리프가 없으면 그대로 진행.
+        let leaves: Vec<(String, String)> = prepared.projection_s.split(',')
+            .map(str::trim).filter(|s| !s.is_empty())
+            .flat_map(expand_projection).collect();
+        if !leaves.is_empty() {
+            if leaves.len() > 100 {
+                self.status = format!("{} projection folders found", leaves.len());
+            }
+            self.proj_choices = leaves.into_iter().map(|(p, r)| (p, r, true)).collect();
+            self.prepared = Some(prepared);
+            self.ask_proj = true;
+            self.status = "Waiting for the projection check".into();
+            return;
+        }
+        self.proceed(prepared);
+    }
+
+    /// 투영 선택이 끝난 뒤 덮어쓰기 확인을 처리하고 실행을 시작한다.
+    /// 출력 파일이 이미 있으면 자바처럼 skipIfExists면 건너뛰고,
+    /// askoverwrite면 지우고 다시/덮어쓰기/취소를 고르는 dialog를 연다.
+    /// 투영만 할 때는 모델 파일을 지우지 않으므로 확인할 것이 없다.
+    fn proceed(&mut self, prepared: Prepared) {
         if !prepared.projection_only && self.outputs_exist(&prepared.out, &prepared.species) {
             if prepared.st.skipifexists {
                 self.status = format!("Skipped {}: output files already exist", prepared.species);
@@ -609,7 +660,7 @@ impl App {
 
     /// 준비된 인자로 실행 스레드를 띄운다. delete가 참이면 기존 종 출력 파일을 지우고 시작한다.
     fn start_run(&mut self, prepared: Prepared, delete: bool) {
-        let Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, projection_only, st } = prepared;
+        let Prepared { points, names, grids, cat, classes, out, species, samples_s, layers_s, projection_s, projection_only, proj_sel, st } = prepared;
         // 투영만 할 때는 출력 폴더의 모델 파일을 지우지 않는다.
         if delete && !projection_only { self.delete_species_outputs(&out, &species); }
         let cancel = self.cancel.clone();
@@ -649,10 +700,13 @@ impl App {
                             eng.set_output_format(&st.outputformat);
                             eng.attach_msg(msg.clone());
                             if let Ok(mut g) = msg.lock() { *g = "Projecting the trained model".into(); }
-                            if !projection_s.is_empty() {
+                            if !proj_sel.is_empty() {
                                 let test = Engine::test_split(&points, st.randomtestpoints);
-                                for d in projection_s.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-                                    if let Err(e) = maxent_core::output::write_projection(&eng, &out, &species, d, &points, &test) {
+                                for (d, rel) in &proj_sel {
+                                    let out_sub = if rel.is_empty() { out.clone() }
+                                        else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
+                                    std::fs::create_dir_all(&out_sub).ok();
+                                    if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &species, d, &points, &test) {
                                         if let Ok(mut g) = msg.lock() { *g = e; }
                                     }
                                 }
@@ -733,12 +787,15 @@ impl App {
                     maxent_core::output::write_response_curves(&eng, &out, &species, st.writeplotdata, true, &st.outputformat);
                 }
                 // 투영: 투영 폴더가 정해져 있으면 학습된 모델을 그 레이어에 적용한다(자바 projectionlayers와 동일).
-                if !projection_s.is_empty() {
+                if !proj_sel.is_empty() {
                     let test = Engine::test_split(&points, st.randomtestpoints);
-                    // 자바처럼 쉼표로 연결한 여러 폴더를 한 번의 학습으로 모두 투영한다.
-                    for d in projection_s.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                    // 고른 리프 폴더를 같은 구조의 출력 하위 폴더에 각각 투영한다.
+                    for (d, rel) in &proj_sel {
+                        let out_sub = if rel.is_empty() { out.clone() }
+                            else { Path::new(&out).join(rel).to_string_lossy().into_owned() };
+                        std::fs::create_dir_all(&out_sub).ok();
                         // 투영이 실패하면 침묵하지 않고 진행 문구에 남긴다.
-                        if let Err(e) = maxent_core::output::write_projection(&eng, &out, &species, d, &points, &test) {
+                        if let Err(e) = maxent_core::output::write_projection(&eng, &out_sub, &species, d, &points, &test) {
                             if let Ok(mut g) = msg.lock() { *g = e; }
                         }
                     }
@@ -910,7 +967,7 @@ impl eframe::App for App {
             let w = (ui.available_width() - 16.0 - 48.0) / 5.0;
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
-                if ui.add_sized([w, 26.0], egui::Button::new("Run")).clicked() && !self.running && !self.ask_prompt {
+                if ui.add_sized([w, 26.0], egui::Button::new("Run")).clicked() && !self.running && !self.ask_prompt && !self.ask_proj {
                     self.run();
                 }
                 if ui.add_sized([w, 26.0], egui::Button::new("Settings")).clicked() {
@@ -1440,6 +1497,43 @@ impl eframe::App for App {
                 });
         }
 
+        // 투영 폴더 선택 dialog: 루트 아래 리프 폴더를 체크로 고른다.
+        if self.ask_proj {
+            let mut ok = false;
+            let mut cancel = false;
+            egui::Window::new("Projection folders")
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.set_width(560.0);
+                    ui.label("Choose the projection folders to run. The subfolders of the selected roots are listed.");
+                    egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                        for i in 0..self.proj_choices.len() {
+                            let label = self.proj_choices[i].0.clone();
+                            ui.checkbox(&mut self.proj_choices[i].2, label);
+                        }
+                    });
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().button_padding = egui::vec2(16.0, 8.0);
+                        if ui.button("OK").clicked() { ok = true; }
+                        if ui.button("Cancel").clicked() { cancel = true; }
+                    });
+                });
+            if ok {
+                self.ask_proj = false;
+                let sel: Vec<(String, String)> = self.proj_choices.iter()
+                    .filter(|(_, _, c)| *c)
+                    .map(|(p, r, _)| (p.clone(), r.clone()))
+                    .collect();
+                if let Some(mut p) = self.prepared.take() { p.proj_sel = sel; self.proceed(p); }
+            } else if cancel {
+                self.ask_proj = false;
+                self.prepared = None;
+                self.status = "Analysis cancelled".into();
+            }
+        }
+
         // 실행 스레드가 끝났으면 상태를 갱신하고 다시 그린다.
         if self.running {
             if self.done.load(Ordering::Relaxed) {
@@ -1588,4 +1682,21 @@ fn apply_theme(ctx: &egui::Context, light: bool) {
     style.spacing.item_spacing = egui::vec2(8.0, 6.0);
     style.spacing.window_margin = egui::Margin::same(10.0);
     ctx.set_style(style);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 루트를 리프 폴더로 넓히는 규칙을 실제 데이터 폴더로 확인한다.
+    #[test]
+    fn expand_projection_mirrors() {
+        let root = "D:\\Py_code\\TEST\\REA_ArcMAP\\02.ASCII_DATA\\GCM-Future\\ACCESS-CM2\\SSP126";
+        let v = expand_projection(root);
+        assert_eq!(v.len(), 4);
+        assert!(v.iter().all(|(_, r)| !r.is_empty()));
+        let single = expand_projection(&v[0].0);
+        assert_eq!(single.len(), 1);
+        assert_eq!(single[0].1, "");
+    }
 }
