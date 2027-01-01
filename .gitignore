@@ -6,3 +6,4 @@ push_github.ps1
 compare_parity.ps1
 .opencode/
 .agents/
+.draft/
