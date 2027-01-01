@@ -907,10 +907,15 @@ impl eframe::App for App {
             // 프리셋: 종·레이어·출력폴더·환경설정을 이름으로 저장하고 불러온다.
             ui.horizontal(|ui| {
                 ui.set_width(row_w);
+                ui.spacing_mut().item_spacing.x = 8.0;
                 ui.label("Preset");
                 // 저장된 프리셋이 먼저 오고, 신규 이름 칸과 저장이 뒤에 온다.
+                // 남는 폭은 항목마다 조금씩 싣고, 마지막 조합상자가 남은 폭을
+                // 전부 가져가 줄 끝이 View와 같은 지점에 맞는다.
                 let presets = list_presets();
-                egui::ComboBox::from_id_source("preset").selected_text(if self.preset_sel.is_empty() { "Select".to_string() } else { self.preset_sel.clone() })
+                let w_combo = (ui.available_width() - 150.0 - 52.0 - 60.0 - 54.0 - 120.0 - 40.0).max(90.0);
+                egui::ComboBox::from_id_source("preset").width(w_combo)
+                    .selected_text(if self.preset_sel.is_empty() { "Select".to_string() } else { self.preset_sel.clone() })
                     .show_ui(ui, |ui| {
                         for p in &presets {
                             if ui.selectable_label(self.preset_sel == *p, p).clicked() {
@@ -919,8 +924,10 @@ impl eframe::App for App {
                             }
                         }
                     });
-                ui.add_sized([140.0, 22.0], egui::TextEdit::singleline(&mut self.preset_name).hint_text("New preset name"));
-                if ui.button("Save").clicked() {
+                let w_edit = (ui.available_width() - 52.0 - 60.0 - 54.0 - 120.0 - 32.0).max(100.0);
+                ui.add_sized([w_edit, 22.0], egui::TextEdit::singleline(&mut self.preset_name).hint_text("New preset name"));
+                let w_save = (ui.available_width() - 60.0 - 54.0 - 120.0 - 24.0).max(40.0);
+                if ui.add_sized([w_save, 26.0], egui::Button::new("Save")).clicked() {
                     // 이름 칸이 비어 있으면 현재 선택된 프리셋에 저장한다.
                     let name = if self.preset_name.trim().is_empty() { self.preset_sel.clone() } else { self.preset_name.trim().to_string() };
                     if !name.is_empty() {
@@ -929,14 +936,16 @@ impl eframe::App for App {
                     }
                 }
                 // 선택된 프리셋을 삭제한다. 선택이 없으면 버튼이 비활성이다.
-                if ui.add_enabled(!self.preset_sel.is_empty(), |ui: &mut egui::Ui| ui.button("Delete")).clicked() {
+                let w_del = (ui.available_width() - 54.0 - 120.0 - 16.0).max(48.0);
+                if ui.add_enabled(!self.preset_sel.is_empty(), |ui: &mut egui::Ui| ui.add_sized([w_del, 26.0], egui::Button::new("Delete"))).clicked() {
                     std::fs::remove_file(format!("presets/{}.ini", self.preset_sel)).ok();
                     self.preset_sel.clear();
                     self.preset_name.clear();
                 }
                 // 스레드 조합상자는 Delete 바로 뒤에 왼쪽으로 붙인다.
                 ui.label("Threads");
-                egui::ComboBox::from_id_source("cores").selected_text(if self.settings.multicore { "Multi-core" } else { "Single-core" }.to_string())
+                egui::ComboBox::from_id_source("cores").width(ui.available_width())
+                    .selected_text(if self.settings.multicore { "Multi-core" } else { "Single-core" }.to_string())
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut self.settings.multicore, false, "Single-core");
                         ui.selectable_value(&mut self.settings.multicore, true, "Multi-core");
@@ -945,10 +954,13 @@ impl eframe::App for App {
             // 두 번째 줄: 워커 수·테마·투영만 체크는 View 폭까지, 상태 글자는 행 끝 오른쪽에.
             ui.horizontal(|ui| {
                 ui.allocate_ui(egui::vec2(row_w, 0.0), |ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
                 // 최대 워커 수는 멀티코어 선택과 함께 두 번째 줄에 두고, 멀티코어일 때만 활성으로 둔다.
                 ui.label("Workers");
+                let w_workers = (ui.available_width() - 46.0 - 120.0 - 110.0 - 24.0).max(80.0);
                 ui.add_enabled_ui(self.settings.multicore, |ui| {
-                    let r = egui::ComboBox::from_id_source("workers").selected_text(if self.settings.threads == 0 { "Auto".to_string() } else { format!("{}", self.settings.threads) })
+                    let r = egui::ComboBox::from_id_source("workers").width(w_workers)
+                        .selected_text(if self.settings.threads == 0 { "Auto".to_string() } else { format!("{}", self.settings.threads) })
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut self.settings.threads, 0, "Auto");
                             for n in 2..=6 { ui.selectable_value(&mut self.settings.threads, n, format!("{}", n)); }
@@ -959,7 +971,9 @@ impl eframe::App for App {
                 });
                 // 테마 선택은 워커 수 다음에 둔다.
                 ui.label("Theme");
-                egui::ComboBox::from_id_source("theme").selected_text(["Auto", "Light", "Dark"][self.theme].to_string())
+                let w_theme = (ui.available_width() - 110.0 - 8.0).max(80.0);
+                egui::ComboBox::from_id_source("theme").width(w_theme)
+                    .selected_text(["Auto", "Light", "Dark"][self.theme].to_string())
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut self.theme, 0, "Auto");
                         ui.selectable_value(&mut self.theme, 1, "Light");
