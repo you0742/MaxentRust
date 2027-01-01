@@ -28,4 +28,8 @@ git add -A
 if ((git status --porcelain | Measure-Object -Line).Lines -gt 0) {
     git commit -m $Message | Out-Null
 }
+# 원격에 커밋이 더 있으면 리베이스로 합친 뒤 푸시한다.
+if (git rev-parse --verify --quiet origin/main) {
+    git pull --rebase origin main | Out-Null
+}
 git push -u origin main
