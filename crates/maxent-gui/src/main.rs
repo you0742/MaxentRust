@@ -750,6 +750,7 @@ impl App {
                                 let pts = eng0.collect_pts(&points, &bg);
                                 let mut eng = Engine::from_lambdas(names.clone(), std::sync::Arc::new(grids.clone()), cat.clone(), &lam, pts);
                                 eng.set_output_format(&st.outputformat);
+                                eng.attach_msg(msg.clone());
                                 if let Ok(mut g) = msg.lock() { *g = format!("Projecting replicate {i}"); }
                                 for (d, rel) in &proj_sel {
                                     let out_sub = if rel.is_empty() { out.clone() }
@@ -1119,6 +1120,11 @@ impl eframe::App for App {
                             ui.add_sized([w, 20.0], egui::ProgressBar::new(p).text(text));
                         }
                     });
+                }
+                // 진행 중 메시지(예: "Projecting replicate 3")는 막대 아래에 초록 글자로
+                // 따로 남긴다. 투영처럼 워커 진행이 없는 단계에서도 보이게 하기 위해서다.
+                if self.running && !detail.is_empty() {
+                    ui.label(egui::RichText::new(&detail).color(egui::Color32::from_rgb(0x22, 0xC5, 0x5E)));
                 }
             }
         });
