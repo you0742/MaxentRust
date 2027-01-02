@@ -4,11 +4,14 @@ Changelog: [CHANGELOG.md](CHANGELOG.md) (Korean) and [docs/en/CHANGELOG.md](docs
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25865491.svg)](https://doi.org/10.5281/zenodo.25865491)
 
-A workspace that ports the original Java MaxEnt 3.4.4 to a standalone Windows-native
-Rust program. The program name is MaxentRust, and the executables are
-maxentrust-cli.exe and maxentrust-gui.exe. It runs on Windows 10/11 x64 without any
-JVM, JRE, JDK, or JAR dependency and follows the Java computation formulas, processing
-order, default values, and output file layout exactly.
+A workspace that ports the original Java MaxEnt 3.4.4 to a standalone native Rust
+program. Windows 10/11 x64 is the primary target, and the Linux porting source is
+the `maxent-rust-linux` copy built and tested from the same code.
+
+The program name is MaxentRust, and the executables are maxentrust-cli.exe and
+maxentrust-gui.exe on Windows, maxentrust-cli and maxentrust-gui on Linux. It runs
+without any JVM, JRE, JDK, or JAR dependency and follows the Java computation
+formulas, processing order, default values, and output file layout exactly.
 
 The crate structure maps the Java classes one to one.
 
@@ -34,6 +37,21 @@ pass with:
 
 ```powershell
 & "$env:USERPROFILE\.cargo\bin\cargo.exe" test --release -p maxent-core
+```
+
+On Linux the copy `maxent-rust-linux` builds from the same code. On WSL Ubuntu:
+
+```bash
+cd maxent-rust-linux
+cargo build --release
+cargo test --release
+```
+
+The Linux GUI is most stable under WSLg with the X11 backend and software GL,
+because the Wayland/zink path is flaky there:
+
+```bash
+WINIT_UNIX_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./target/release/maxentrust-gui
 ```
 
 ## Run
@@ -108,10 +126,12 @@ Pick the samples, layers, output, and projection paths, choose features
   and projects in parallel; interrupted runs skip already-merged folders.
   Summary files are named `<species>_<folder>_avg.asc` and per-replicate
   projections write no HTML. Browse replaces the path instead of accumulating.
-- Consistency manifest: `maxent_manifest.json` at the output root holds the model
-  part (lambdas hash, replicate count, training time, etc.) written when training
-  ends, and a record for each projection folder as it finishes. On Run it compares
-  hashes, and when broken folders exist a Reproject/Skip/Cancel dialog appears.
+- Consistency manifest: when training ends, `maxent_manifest.json` at the output
+  root (the training folder) holds the model part (lambdas hash, replicate count,
+  training time, etc.), and each time one projection folder finishes that record
+  is copied into the folder. On Run the root record, the folder copy, and the
+  current files are compared, and when broken folders exist a
+  Reproject/Skip/Cancel dialog appears.
 - The window title and the Help version line show the build number
   (`Build:yyMMddHHmm`, the compile time).
 - Auto features are deactivated, unlike the original.

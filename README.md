@@ -1,13 +1,16 @@
 # MaxentRust v1.0.3
 
-변경 내역 [CHANGELOG.md](CHANGELOG.md) (영문 [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md)).
+변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있다(영문 [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md)).
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25865491.svg)](https://doi.org/10.5281/zenodo.25865491)
 
-원본 Java MaxEnt 3.4.4를 독립 Windows 네이티브 Rust 프로그램으로 이식한 워크스페이스.
+원본 Java MaxEnt 3.4.4를 독립 네이티브 Rust 프로그램으로 이식한 워크스페이스다.
+Windows 10/11 x64가 주요 대상이고, 리눅스 포팅 소스는 `maxent-rust-linux` 복사본
+에서 같은 코드로 빌드·테스트했다.
 
-프로그램 이름은 MaxentRust이고, 실행 파일은 maxentrust-cli.exe와 maxentrust-gui.exe.
-JVM·JRE·JDK·JAR 의존 없이 Windows 10/11 x64에서 동작하며, 자바의 계산식·처리 순서·기본값·
+프로그램 이름은 MaxentRust이고, 실행 파일은 Windows에서 maxentrust-cli.exe와
+maxentrust-gui.exe, 리눅스에서 maxentrust-cli와 maxentrust-gui다.
+JVM·JRE·JDK·JAR 의존 없이 동작하며, 자바의 계산식·처리 순서·기본값·
 출력 파일 구성을 그대로 따른다.
 
 크레이트 구성은 자바 클래스를 1:1로 대응시킨다.
@@ -29,6 +32,22 @@ cd maxent-rust
 
 ```powershell
 & "$env:USERPROFILE\.cargo\bin\cargo.exe" test --release -p maxent-core
+```
+
+리눅스는 복사본 `maxent-rust-linux`에서 같은 코드로 빌드한다. WSL Ubuntu에서 다음이
+통과한다.
+
+```bash
+cd maxent-rust-linux
+cargo build --release
+cargo test --release
+```
+
+리눅스 GUI는 WSLg에서 Wayland/zink 경로가 불안정해 X11 백엔드와 소프트웨어 GL로
+띄우는 것이 안정적이다.
+
+```bash
+WINIT_UNIX_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./target/release/maxentrust-gui
 ```
 
 ## 실행
@@ -93,10 +112,10 @@ cd maxent-rust
   개)가 맡아 병렬로 투영하고, 끊기면 합쳐진 폴더는 건너뛴다. 통합 파일은
   `<종>_<폴더>_avg.asc` 형식이고 반복별 투영은 HTML을 쓰지 않는다. Browse는
   경로를 누적하지 않고 선택한 폴더로 교체한다.
-- 정합성 매니페스트: 출력 루트의 `maxent_manifest.json`에 학습이 끝날 때 모델
-  파트(람다스 해시, 반복 수, 학습 시각 등)를 쓰고, 투영 폴더 하나가 끝날 때마다
-  그 폴더의 기록을 추가한다. Run을 누르면 해시를 대조해 어긴 폴더가 있으면
-  재투영·건너뛰기·취소를 묻는 dialog가 뜬다.
+- 정합성 매니페스트: 학습이 끝날 때 출력 루트(학습 결과 폴더)의 `maxent_manifest.json`에
+  모델 파트(람다스 해시, 반복 수, 학습 시각 등)를 쓰고, 투영 폴더 하나가 끝날 때마다
+  그 기록을 복사해 폴더 안에 남긴다. Run을 누르면 루트 기록과 폴더 사본, 현재 파일을
+  비교해 어긴 폴더가 있으면 재투영·건너뛰기·취소를 묻는 dialog가 뜬다.
 - 창 제목과 도움말 버전 줄에 빌드 번호(`Build:yyMMddHHmm`, 컴파일 시각)가 보인다.
 - Auto 특성은 원본과 달리 비활성화한다.
 
@@ -165,6 +184,7 @@ plus·서브샘플·재투영도 반올림 범위 안에서 일치한다. 필터
 - `docs/license.md`: 원본 라이선스와 기준 커밋(`963d0114`).
 - `docs/porting_status.md`: GitHub 저장소와 대조한 클래스별 이식 현황.
 - `docs/porting_roadmap.md`: 남은 항목의 단계별 이식 순서와 검증 기준.
+- `docs/extra_features.md`: 원본에 없는 추가 기능(정합성 매니페스트, 빌드 번호).
 
 ## 라이선스
 
