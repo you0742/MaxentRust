@@ -10,3 +10,5 @@ release_github.ps1
 .draft/update_release.ps1
 release_body.txt
 update_release_body.ps1
+_rustout2/
+_rustout3/
