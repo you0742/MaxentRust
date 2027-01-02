@@ -1,4 +1,4 @@
-# MaxentRust v1.0.2
+# MaxentRust v1.0.3
 
 변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있다(영문 [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md)).
 

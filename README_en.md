@@ -1,4 +1,4 @@
-# MaxentRust v1.0.2
+# MaxentRust v1.0.3
 
 Changelog: [CHANGELOG.md](CHANGELOG.md) (Korean) and [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md).
 
