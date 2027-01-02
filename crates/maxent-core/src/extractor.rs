@@ -157,8 +157,8 @@ pub fn extract(
         let ca = ((a.1.lon - g0.xmin) / g0.cell).floor();
         let rb = g0.rows as f64 - 1.0 - ((b.1.lat - g0.ymin) / g0.cell).floor();
         let cb = ((b.1.lon - g0.xmin) / g0.cell).floor();
-        ra.partial_cmp(&rb).unwrap_or(std::cmp::Ordering::Equal)
-            .then(ca.partial_cmp(&cb).unwrap_or(std::cmp::Ordering::Equal))
+        ra.total_cmp(&rb)
+            .then(ca.total_cmp(&cb))
     });
     let mut extracted: Vec<Option<ExtractedSample>> = (0..samples_len).map(|_| None).collect();
     for (orig, mut s) in indexed {

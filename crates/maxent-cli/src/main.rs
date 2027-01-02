@@ -224,7 +224,7 @@ fn main() {
         };
         let space0 = eng.space().unwrap();
         let mut html_bw: Vec<f64> = space0.density.iter().map(|d| d / space0.density_norm).collect();
-        html_bw.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        html_bw.sort_by(|a, b| a.total_cmp(b));
         maxent_core::output::write_standard_html(&eng, &out, &species, auc, &points, &bg, &html_bw, &[], &meta);
     }
 

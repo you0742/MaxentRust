@@ -109,7 +109,7 @@ pub fn count_grid(g: &Grid, threshold: f64, categories: bool) -> (usize, usize, 
     }
     let fraction = if cnt > 0 { tcnt as f64 / cnt as f64 } else { 0.0 };
     let mut cats: Vec<(f64, usize)> = map.into_values().collect();
-    cats.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    cats.sort_by(|a, b| a.0.total_cmp(&b.0));
     (cnt, total, fraction, sum, cats)
 }
 

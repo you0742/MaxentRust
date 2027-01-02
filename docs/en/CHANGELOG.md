@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.3
+
+### Changed
+
+- Consistency manifest restructured: when training ends the model part is written
+  at the output root (the training folder), and each time one projection folder
+  finishes that record is copied into the folder. On Run the root record, the
+  folder copy, and the current files are compared with each other, and when
+  broken folders exist a Reproject/Skip/Cancel dialog opens. Opening a single
+  folder copy shows which training run produced it.
+- Sort comparisons switched to `total_cmp`, which keeps a total order even with
+  NaN, removing the "total order" panic seen in parallel replicate runs. Order
+  of non-NaN values is unchanged.
+
+### Added
+
+- The Linux porting source ships as a release asset. It was built, tested, and
+  parity-checked on WSL Ubuntu.
+
 ## 1.0.2
 
 ### Added

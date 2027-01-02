@@ -265,7 +265,7 @@ impl Engine {
         let mut bg_hash: Vec<f64> = (0..nb)
             .map(|i| { let mut r = 0.0; for j in 0..n_layers { r += rnd[j] * bg_vals[j][i]; } r })
             .collect();
-        bg_hash.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        bg_hash.sort_by(|a, b| a.total_cmp(b));
         let mut add_idx: Vec<usize> = vec![];
         for (si, vals) in samples.iter().enumerate() {
             let mut r = 0.0;
@@ -441,7 +441,7 @@ impl Engine {
                 r
             })
             .collect();
-        bg_hash.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        bg_hash.sort_by(|a, b| a.total_cmp(b));
         let mut add_idx: Vec<usize> = vec![];
         for (si, s) in samples.iter().enumerate() {
             let mut r = 0.0;
@@ -521,7 +521,7 @@ impl Engine {
             }
             // 자바 writeCumulativeIndex의 cweights: 정렬된 점 밀도의 누적 백분위(0~100).
             let mut sorted = dens.clone();
-            sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            sorted.sort_by(|a, b| a.total_cmp(b));
             let total: f64 = sorted.iter().sum();
             // 자바가 파일에 쓰는 임계 행: 누적 백분위가 thresh 값을 넘을 때 (원시값, 누적값)을 기록.
             let mut thresh: Vec<f64> = vec![
@@ -531,7 +531,7 @@ impl Engine {
                 1.1, 1.2, 1.3, 1.4, 1.5, 1.75,
             ];
             for i in 8..=400 { thresh.push(i as f64 / 4.0); }
-            thresh.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            thresh.sort_by(|a, b| a.total_cmp(b));
             let mut raws = Vec::new();
             let mut cums = Vec::new();
             let mut tmp = 0.0;
@@ -1290,7 +1290,7 @@ pub fn run_replicates(names: Vec<String>, grids: Vec<Grid>, classes: &str,
             sp.auc(&presv, &bgs)
         };
         let mut bw: Vec<f64> = sp.density.iter().map(|d| d / sp.density_norm).collect();
-        bw.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        bw.sort_by(|a, b| a.total_cmp(b));
         // 자바처럼 반복별 모델 파일(격자·계수·표본 예측·표본 평균·결측 표)을 쓴다.
         crate::output::write_model_files(&re, out_dir, &format!("{}_{}", species, i), pres_sub, &rbg, &bw, test_i);
         let line = crate::output::result_line(&re, &format!("{}_{}", species, i), auc, pres_sub, &rbg, &bw, None,

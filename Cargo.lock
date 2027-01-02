@@ -1965,7 +1965,7 @@ dependencies = [
 
 [[package]]
 name = "maxent-core"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "flate2",
  "sha2",
@@ -1973,7 +1973,7 @@ dependencies = [
 
 [[package]]
 name = "maxentrust-cli"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "maxent-core",
  "winres",
@@ -1981,7 +1981,7 @@ dependencies = [
 
 [[package]]
 name = "maxentrust-gui"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "eframe",
  "egui",

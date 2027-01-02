@@ -14,7 +14,7 @@ pub fn write_outputs(eng: &Engine, out_dir: &str, species: &str, auc: f64,
     fs::create_dir_all(out_dir).ok();
     let space0 = eng.space().unwrap();
     let mut bg_weights: Vec<f64> = space0.density.iter().map(|d| d / space0.density_norm).collect();
-    bg_weights.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    bg_weights.sort_by(|a, b| a.total_cmp(b));
     write_model_files(eng, out_dir, species, pres, bg, &bg_weights, &[]);
     // 결과: 자바 maxentResults.csv 열 구성. 기여도는 자바 determineContributions식.
     let head = result_head(eng.layer_names(), jk, false);
@@ -201,7 +201,7 @@ fn sweep_points(eng: &Engine, pres: &[(f64, f64)], bg_weights: &[f64], test: &[(
     let space = eng.space().unwrap();
     let exp_e = space.entropy_val().jexp();
     let mut bw = bg_weights.to_vec();
-    bw.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    bw.sort_by(|a, b| a.total_cmp(b));
     let total: f64 = bw.iter().sum();
     let mut cum = Vec::with_capacity(bw.len());
     let mut acc = 0.0;
@@ -219,14 +219,14 @@ fn sweep_points(eng: &Engine, pres: &[(f64, f64)], bg_weights: &[f64], test: &[(
     let mut trainvals: Vec<f64> = pres.iter().map(|(x, y)| eng.density_at(*x, *y)).collect();
     // 비유한값은 스윕 비교에서 무한 루프를 만든다(동률이 아니면 전진이 멈춘다). 실제 자료에는 없다.
     trainvals.retain(|v| v.is_finite());
-    trainvals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    trainvals.sort_by(|a, b| a.total_cmp(b));
     let m = trainvals.len();
     let mut testvals: Vec<f64> = test.iter().map(|(x, y)| eng.density_at(*x, *y)).collect();
     testvals.retain(|v| v.is_finite());
-    testvals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    testvals.sort_by(|a, b| a.total_cmp(b));
     let mut all: Vec<(f64, usize)> = bw.iter().map(|w| (*w, 0usize))
         .chain(trainvals.iter().map(|w| (*w, 1usize))).collect();
-    all.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut pts = Vec::with_capacity(all.len());
     let mut c0 = 0usize;
     let mut c1 = 0usize;
@@ -260,7 +260,7 @@ fn omission_rows_from_pts(pts: &[(f64, f64, f64, f64, f64)], exp_e: f64)
         0.75, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75,
     ];
     for i in 8..=400 { thresh.push(i as f64 / 4.0); }
-    thresh.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    thresh.sort_by(|a, b| a.total_cmp(b));
     let mut rows = vec![];
     let mut current = 0usize;
     for (v, cumulative, area, trim, tomit) in pts {
@@ -448,7 +448,7 @@ pub fn write_standard_html(eng: &Engine, out_dir: &str, species: &str, _auc: f64
     h.push("The following table gives estimates of relative contributions of the environmental variables to the Maxent model.  To determine the first estimate, in each iteration of the training algorithm, the increase in regularized gain is added to the contribution of the corresponding variable, or subtracted from it if the change to the absolute value of lambda is negative.  For the second estimate, for each environmental variable in turn, the values of that variable on training presence and background data are randomly permuted.  The model is reevaluated on the permuted data, and the resulting drop in training AUC is shown in the table, normalized to percentages.  As with the variable jackknife, variable contributions should be interpreted with caution when the predictor variables are correlated.<br>".to_string());
     // 기여도는 내림차순 정렬(자바 DoubleIndexSort 후 역순).
     let mut order: Vec<usize> = (0..names.len()).collect();
-    order.sort_by(|&a, &b| contrib[b].partial_cmp(&contrib[a]).unwrap_or(std::cmp::Ordering::Equal));
+    order.sort_by(|&a, &b| contrib[b].total_cmp(&contrib[a]));
     let mut ct = String::from("<br><table border cols=3><tr><th>Variable</th><th>Percent contribution</th><th>Permutation importance</th>");
     for i in order {
         ct.push_str(&format!("<tr align=right><td>{}</td><td>{}</td><td>{}</td></tr>", names[i], nf1(contrib[i]), nf1(perm[i])));
@@ -774,7 +774,7 @@ pub fn write_replicate_outputs(out_dir: &str, species: &str, src: &Grid,
         let var = vals.iter().map(|v| v * v).sum::<f64>() / vals.len() as f64 - mean * mean;
         avg[idx] = mean;
         stddev[idx] = if var > 0.0 { var.sqrt() } else { 0.0 };
-        vals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        vals.sort_by(|a, b| a.total_cmp(b));
         min[idx] = vals[0];
         max[idx] = vals[vals.len() - 1];
         median[idx] = if vals.len() % 2 == 0 { (vals[vals.len() / 2 - 1] + vals[vals.len() / 2]) / 2.0 } else { vals[vals.len() / 2] };
@@ -995,7 +995,7 @@ pub fn permutation_importance(
     for i in 0..nv {
         let xs: Vec<f64> = (0..nrow).map(|_| rng.next_double()).collect();
         let mut ord: Vec<usize> = (0..nrow).collect();
-        ord.sort_by(|&a, &b| xs[a].partial_cmp(&xs[b]).unwrap_or(std::cmp::Ordering::Equal));
+        ord.sort_by(|&a, &b| xs[a].total_cmp(&xs[b]));
         let mut pvals: Vec<Vec<f64>> = allvals.to_vec();
         for r in 0..nrow { pvals[r][i] = allvals[ord[r]][i]; }
         let d = orig - auc(&preds(&pvals[..np]), &preds(&pvals[np..]));
@@ -1042,7 +1042,7 @@ fn rules_best(eng: &Engine, pres: &[(f64, f64)], bg_weights: &[f64])
     let exp_e = space.entropy_val().jexp();
     let (pts, _) = sweep_points(eng, pres, bg_weights, &[]);
     let mut trainvals: Vec<f64> = pres.iter().map(|(x, y)| eng.density_at(*x, *y)).collect();
-    trainvals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    trainvals.sort_by(|a, b| a.total_cmp(b));
     let m = trainvals.len();
     let (t0, tp) = (trainvals[0], trainvals[m / 10]);
     let n = bg_weights.len();
@@ -1631,7 +1631,7 @@ pub fn write_projection_summary(out_dir: &str, species: &str, prefix: &str) {
         let var = vals.iter().map(|v| v * v).sum::<f64>() / vals.len() as f64 - mean * mean;
         avg[idx] = mean;
         stddev[idx] = if var > 0.0 { var.sqrt() } else { 0.0 };
-        vals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        vals.sort_by(|a, b| a.total_cmp(b));
         min[idx] = vals[0];
         max[idx] = vals[vals.len() - 1];
         median[idx] = if vals.len() % 2 == 0 { (vals[vals.len() / 2 - 1] + vals[vals.len() / 2]) / 2.0 } else { vals[vals.len() / 2] };

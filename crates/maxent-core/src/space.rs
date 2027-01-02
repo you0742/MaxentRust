@@ -43,14 +43,14 @@ impl Gen {
         // 자바 CachedFeature: 점 값을 캐시한다. 표본 값은 자바와 같이 캐시하지 않는다.
         let cached: Vec<f64> = (0..n).map(|p| base.eval_point(p, grids)).collect();
         let mut pvals: Vec<(usize, f64)> = (0..n).map(|p| (p, cached[p])).collect();
-        pvals.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+        pvals.sort_by(|a, b| a.1.total_cmp(&b.1));
         let order: Vec<usize> = pvals.iter().map(|(p, _)| *p).collect();
         // 점을 먼저, 표본을 뒤에 두어 동일 값에서의 안정 정렬 순서를 자바와 맞춘다.
         let mut vals: Vec<(bool, usize, f64)> = pvals.iter()
             .map(|(p, v)| (false, *p, *v))
             .chain(sample_vals.iter().enumerate().map(|(i, v)| (true, i, *v)))
             .collect();
-        vals.sort_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal));
+        vals.sort_by(|a, b| a.2.total_cmp(&b.2));
         let prec = vals.iter().map(|(_, _, v)| precision(*v)).fold(f64::INFINITY, f64::min);
         let min_val = vals[0].2;
         let max_val = vals[vals.len() - 1].2;
@@ -231,7 +231,7 @@ impl Space {
                 // 자바는 정렬된 값(오름차순)을 큰 쪽부터 순회하며 표본을 누적한다.
                 // 오름차순 정렬 후 두 포인터가 sv[p-1](가장 큰 값)부터 내림차순으로 더한다.
                 let mut sv: Vec<f64> = g.sample_vals.clone();
-                sv.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                sv.sort_by(|a, b| a.total_cmp(b));
                 let mut sum1 = 0.0; let mut sum2 = 0.0; let mut wsum = 0.0;
                 let mut p = sv.len();
                 for t in (g.thr_first..g.thr_last.min(g.thr.len())).rev() {

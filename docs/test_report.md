@@ -53,5 +53,5 @@ Cumulative 잔여 차이 0.003은 자바가 임계 행 약 390개로 보간하�
 cd maxent-rust
 cargo build --release
 cargo test --release -p maxent-core
-.\target\release\maxentrust-cli.exe -s ..\01.SpeicesLIST\Kaloula_borealis.csv -e ..\02.ASCII_DATA\GCM-Current\SSP-Current\Present -o out maximumbackground=1000
+.\target\release\maxentrust-cli.exe -s ..\01.SpeicesLIST\species.csv -e ..\02.ASCII_DATA\GCM-Current\SSP-Current\Present -o out maximumbackground=1000
 ```
