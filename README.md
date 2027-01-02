@@ -1,12 +1,12 @@
 # MaxentRust v1.0.3
 
-변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있다(영문 [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md)).
+변경 내역 [CHANGELOG.md](CHANGELOG.md) (영문 [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md)).
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25865491.svg)](https://doi.org/10.5281/zenodo.25865491)
 
-원본 Java MaxEnt 3.4.4를 독립 Windows 네이티브 Rust 프로그램으로 이식한 워크스페이스다.
+원본 Java MaxEnt 3.4.4를 독립 Windows 네이티브 Rust 프로그램으로 이식한 워크스페이스.
 
-프로그램 이름은 MaxentRust이고, 실행 파일은 maxentrust-cli.exe와 maxentrust-gui.exe다.
+프로그램 이름은 MaxentRust이고, 실행 파일은 maxentrust-cli.exe와 maxentrust-gui.exe.
 JVM·JRE·JDK·JAR 의존 없이 Windows 10/11 x64에서 동작하며, 자바의 계산식·처리 순서·기본값·
 출력 파일 구성을 그대로 따른다.
 
